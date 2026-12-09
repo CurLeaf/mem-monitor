@@ -1,32 +1,59 @@
-# Memory Monitor
+<div align="center">
 
-English | [简体中文](README.zh-CN.md)
+<img src="docs/banner.png" alt="Memory Monitor — always-on-top memory pressure for Linux desktops" width="100%" />
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: Linux](https://img.shields.io/badge/platform-Linux-lightgrey.svg)](#requirements)
-[![Built with Electron](https://img.shields.io/badge/Electron-44-47848f.svg)](https://www.electronjs.org/)
+<h1>Memory Monitor</h1>
 
-An always-on-top memory pressure monitor for Linux desktops. A small corner pill
-shows live memory usage and pressure; click it to expand a panel with the top
-memory consumers, a 60-second trend and system memory details. The pill and panel
-can be dragged anywhere and the position is restored on the next launch.
+<p><strong>Live memory usage, PSI pressure and the top memory consumers — in a corner pill.</strong><br />
+Click the pill to expand a panel with per-app rankings, a 60-second trend and system memory details.</p>
 
-The UI ships in **English, Simplified Chinese and Traditional Chinese**, and
-follows the system language by default.
+<p>
+  <a href="https://github.com/Huabin1010/mem-monitor/releases/latest"><img src="https://img.shields.io/github/v/release/Huabin1010/mem-monitor?color=6366f1&amp;label=release" alt="Latest release" /></a>
+  <img src="https://img.shields.io/github/license/Huabin1010/mem-monitor?color=blue" alt="MIT license" />
+  <img src="https://img.shields.io/badge/platform-Linux-0ea5e9.svg" alt="Platform: Linux" />
+  <img src="https://img.shields.io/badge/Electron-44-47848f.svg" alt="Built with Electron" />
+  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20%E7%AE%80%E4%B8%AD%20%7C%20%E7%B9%81%E4%B8%AD-8b5cf6.svg" alt="English, Simplified Chinese and Traditional Chinese" />
+</p>
+
+<p>English · <a href="README.zh-CN.md">简体中文</a></p>
+
+</div>
+
+## Why Memory Monitor?
+
+- **Pressure, not just a percentage.** Uses Linux PSI (`/proc/pressure/memory`)
+  to tell the difference between a full page cache and a system that is actually
+  struggling, and colors the pill green, orange or red.
+- **No root, no daemon, no dashboard.** It reads `/proc` in the background and
+  installs per user. There is no service to enable and nothing to configure
+  before first launch.
+- **Shows who is using the memory.** Processes are grouped by application across
+  child processes, so one browser with 34 renderers appears as a single line.
+- **Speaks your language.** English, Simplified Chinese and Traditional Chinese,
+  following the desktop locale by default.
 
 ## Screenshots
 
-The corner pill, color-coded by pressure level:
+The widget stays above other windows and restores its position on the next launch:
 
-<img src="docs/preview-en-pill.png" alt="Memory Monitor pill" width="200" />
+![Memory Monitor running on a Linux desktop](docs/desktop.png)
 
-Expanded panel:
-
-| Reclaim | System |
-| --- | --- |
-| <img src="docs/preview-en-clean.png" alt="Reclaim tab" width="330" /> | <img src="docs/preview-en-system.png" alt="System tab" width="330" /> |
+<table>
+  <tr>
+    <td align="center" width="25%"><b>Collapsed pill</b></td>
+    <td align="center" width="37%"><b>Reclaim tab</b></td>
+    <td align="center" width="37%"><b>System tab</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/preview-en-pill.png" alt="Collapsed memory pill" width="150" /></td>
+    <td align="center" valign="top"><img src="docs/preview-en-clean.png" alt="Reclaim tab with top memory usage" width="270" /></td>
+    <td align="center" valign="top"><img src="docs/preview-en-system.png" alt="System tab with PSI pressure and trend chart" width="270" /></td>
+  </tr>
+</table>
 
 ## Features
+
+![Feature tour of the Memory Monitor panel](docs/features.png)
 
 - **Corner pill** — percent ring plus pressure state, colored green / orange / red.
   Drag it anywhere; the position survives restarts.
@@ -45,7 +72,6 @@ Expanded panel:
   `pillScale` in the config file.
 - **Localization** — follows the system language on first run. Switch languages in
   `System` → `Language`; the choice is stored as `language` in the config file.
-  Supported: `en-US`, `zh-CN`, `zh-TW`.
 - **Smooth transitions** — window scaling, panel fade and a subtle pill bounce.
 - **Tray menu** — open / collapse the panel and quit.
 - **Reclaim is a preview** — the cleanup action is intentionally disabled for now.
@@ -94,14 +120,17 @@ npm start
 
 ## Usage
 
-- `Ctrl+Shift+M` — expand / collapse the panel.
-- Launch at login — enable `Launch at login` in the panel, or run
-  `npm run autostart:enable`. This writes `~/.config/autostart/mem-monitor.desktop`.
-- Position — drag the pill or panel header. Coordinates are saved as
-  `anchorRight` / `anchorTop`; `Reset position` in the footer restores the
-  top-right corner.
-- Size — `System` → `Pill size`, or `Ctrl` + scroll on the pill. Default is 1.2×.
-- Quit — tray icon → `Quit Memory Monitor`.
+| Action | How |
+| --- | --- |
+| Expand / collapse | Click the pill, or press `Ctrl+Shift+M` |
+| Move the widget | Drag the pill or the panel header |
+| Resize the pill | `System` → `Pill size`, or `Ctrl` + scroll on the pill |
+| Reset position | `Reset position` in the panel footer |
+| Launch at login | Enable `Launch at login`, or run `npm run autostart:enable` |
+| Quit | Tray icon → `Quit Memory Monitor` |
+
+Launch at login writes `~/.config/autostart/mem-monitor.desktop`. Position is saved
+as `anchorRight` / `anchorTop`; the default is the top-right corner.
 
 ## Configuration
 
@@ -123,8 +152,19 @@ ${XDG_CONFIG_HOME:-~/.config}/Memory Monitor/config.json
 }
 ```
 
-`language` accepts `auto`, `en-US`, `zh-CN` or `zh-TW`. `auto` resolves from the
-desktop locale, then falls back to English.
+## Localization
+
+The UI follows the desktop locale on first run and falls back to English.
+
+| Language | Code |
+| --- | --- |
+| English | `en-US` |
+| 简体中文 | `zh-CN` |
+| 繁體中文 | `zh-TW` |
+
+Choose a language in `System` → `Language`, or set `language` to `auto`, `en-US`,
+`zh-CN` or `zh-TW`. `auto` resolves the desktop locale, mapping `zh-HK` / `zh-TW`
+to Traditional Chinese and everything else outside `zh` / `en` to English.
 
 To add a language, copy a dictionary in [`src/locales.js`](src/locales.js) and add
 the locale code to the language selector in
@@ -156,18 +196,20 @@ Notes:
 
 ```
 mem-monitor/
-├── bin/mem-monitor          # launcher (sets XWayland environment variables)
-├── install.sh               # per-user installer used by release tarballs
+├── bin/mem-monitor               # launcher (sets XWayland environment variables)
+├── install.sh                    # per-user installer used by release tarballs
 ├── src/
-│   ├── main.js              # window placement, tray, IPC, autostart
-│   ├── metrics.js           # /proc sampling and process aggregation
-│   ├── icons.js             # .desktop / icon-theme resolution and cache
-│   ├── locales.js           # en-US / zh-CN / zh-TW dictionaries
-│   ├── preload.js           # contextBridge API
-│   └── renderer/            # pill and panel UI (plain HTML/CSS/JS)
-├── scripts/generate-icon.js # dependency-free PNG icon generator
-├── docs/                    # screenshots
-└── assets/                  # generated icons
+│   ├── main.js                   # window placement, tray, IPC, autostart
+│   ├── metrics.js                # /proc sampling and process aggregation
+│   ├── icons.js                  # .desktop / icon-theme resolution and cache
+│   ├── locales.js                # en-US / zh-CN / zh-TW dictionaries
+│   ├── preload.js                # contextBridge API
+│   └── renderer/                 # pill and panel UI (plain HTML/CSS/JS)
+├── scripts/
+│   ├── generate-icon.js          # dependency-free PNG icon generator
+│   └── generate-docs-images.js   # README banners and feature graphics
+├── docs/                         # screenshots and showcase images
+└── assets/                       # generated icons
 ```
 
 ## Known limitations
@@ -208,6 +250,13 @@ Screenshots can be regenerated without touching a running instance:
 MEM_MONITOR_MODE=collapsed MEM_MONITOR_SNAPSHOT=/tmp/pill.png MEM_MONITOR_SNAPSHOT_EXIT=1 ./bin/mem-monitor
 MEM_MONITOR_SNAPSHOT=/tmp/panel.png MEM_MONITOR_SNAPSHOT_EXIT=1 ./bin/mem-monitor
 MEM_MONITOR_TAB=system MEM_MONITOR_SNAPSHOT=/tmp/system.png MEM_MONITOR_SNAPSHOT_EXIT=1 ./bin/mem-monitor
+```
+
+The README banners and annotated feature graphics are generated from the app
+screenshots:
+
+```bash
+npm run docs:images   # needs Chrome or Chromium, or CHROME=/path/to/chrome
 ```
 
 ## License

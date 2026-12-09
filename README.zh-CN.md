@@ -1,28 +1,53 @@
-# 内存监控（Memory Monitor）
+<div align="center">
 
-[English](README.md) | 简体中文
+<img src="docs/banner-zh.png" alt="内存监控 — 常驻桌角的 Linux 内存压力监控" width="100%" />
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: Linux](https://img.shields.io/badge/platform-Linux-lightgrey.svg)](#环境要求)
-[![Built with Electron](https://img.shields.io/badge/Electron-44-47848f.svg)](https://www.electronjs.org/)
+<h1>内存监控 · Memory Monitor</h1>
 
-Linux 桌面右上角常驻的内存监控小工具。悬浮球实时显示内存占用与压力等级，点击展开详情面板，可以查看占用内存最多的应用、60 秒趋势和系统内存明细。悬浮球和面板都能拖动到桌面任意位置，下次启动仍会回到原处。
+<p><strong>悬浮球里，看清 Linux 桌面的内存压力。</strong><br />
+实时占用、PSI 压力与占用最高的应用，一次点击展开完整面板。</p>
 
-界面内置**简体中文、繁體中文和 English**，默认跟随系统语言。
+<p>
+  <a href="https://github.com/Huabin1010/mem-monitor/releases/latest"><img src="https://img.shields.io/github/v/release/Huabin1010/mem-monitor?color=6366f1&amp;label=release" alt="最新版本" /></a>
+  <img src="https://img.shields.io/github/license/Huabin1010/mem-monitor?color=blue" alt="MIT 许可证" />
+  <img src="https://img.shields.io/badge/platform-Linux-0ea5e9.svg" alt="平台：Linux" />
+  <img src="https://img.shields.io/badge/Electron-44-47848f.svg" alt="基于 Electron" />
+  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20%E7%AE%80%E4%B8%AD%20%7C%20%E7%B9%81%E4%B8%AD-8b5cf6.svg" alt="支持简体中文、繁體中文和 English" />
+</p>
+
+<p><a href="README.md">English</a> · 简体中文</p>
+
+</div>
+
+## 为什么选择 Memory Monitor？
+
+- **看压力，而不只是百分比。** 读取 Linux PSI（`/proc/pressure/memory`），区分「缓存占满但系统很轻松」和「系统真的开始吃紧」，悬浮球相应显示绿 / 橙 / 红。
+- **不需要 root、守护进程或额外仪表盘。** 后台读取 `/proc`，以当前用户安装，没有需要启用的服务，也没有启动前必须完成的配置。
+- **直接告诉你谁在占内存。** 按应用聚合所有子进程，一个开了 34 个渲染进程的浏览器只显示一行。
+- **跟随你的语言。** 内置简体中文、繁體中文与 English，默认跟随系统语言。
 
 ## 截图
 
-悬浮球（屏幕右上角，颜色随压力变化）：
+窗口始终置顶，下次启动会回到上次的位置：
 
-<img src="docs/preview-pill.png" alt="悬浮球" width="200" />
+![内存监控运行在 Linux 桌面](docs/desktop-zh.png)
 
-展开后的两个页签：
-
-| 清理释放 | 系统功能 |
-| --- | --- |
-| <img src="docs/preview-clean.png" alt="清理释放" width="330" /> | <img src="docs/preview-system.png" alt="系统功能" width="330" /> |
+<table>
+  <tr>
+    <td align="center" width="25%"><b>收起状态</b></td>
+    <td align="center" width="37%"><b>清理释放</b></td>
+    <td align="center" width="37%"><b>系统功能</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/preview-pill.png" alt="收起后的内存悬浮球" width="150" /></td>
+    <td align="center" valign="top"><img src="docs/preview-clean.png" alt="清理释放页签与内存占用 TOP" width="270" /></td>
+    <td align="center" valign="top"><img src="docs/preview-system.png" alt="系统功能页签、PSI 压力与趋势图" width="270" /></td>
+  </tr>
+</table>
 
 ## 功能
+
+![内存监控面板功能图解](docs/features-zh.png)
 
 - **悬浮球**：常驻置顶，显示内存占用百分比与压力等级，颜色随压力变化（绿 / 橙 / 红）；可拖动到任意位置并记住位置
 - **详情面板**
@@ -30,7 +55,7 @@ Linux 桌面右上角常驻的内存监控小工具。悬浮球实时显示内�
   - `系统功能`：CPU 温度、已用内存、占用率、内存压力（PSI）、60 秒内存 / 缓存曲线、可用内存 / Swap / 缓存明细
 - **交互**：点击悬浮球展开；拖动悬浮球或面板标题栏移动窗口；点击外部或按 `Esc` 收起；`Ctrl+Shift+M` 全局切换；托盘菜单也能打开 / 收起面板；在所有虚拟桌面 / 工作区保持可见；仅作为托盘常驻应用，不占用左侧 Dock / 任务栏
 - **悬浮球尺寸**：默认比原始尺寸大 20%，可在「系统功能」里切换「小 / 中 / 大」，或按住 `Ctrl` 在悬浮球上滚动滚轮微调，尺寸保存在配置文件的 `pillScale`
-- **多语言**：首次运行跟随系统语言，可在「系统功能 → 语言」中切换；支持 `en-US`、`zh-CN`、`zh-TW`，选择保存在配置文件的 `language`
+- **多语言**：首次运行跟随系统语言，可在「系统功能 → 语言」中切换
 - **过渡动画**：展开 / 收起时窗口平滑缩放，面板内容淡入淡出，悬浮球收起后轻微弹入
 - **托盘菜单**：打开 / 收起面板、退出
 - **清理功能尚未实现**：当前只做占位展示，按钮为禁用状态
@@ -70,11 +95,16 @@ npm start
 
 ## 使用
 
-- `Ctrl+Shift+M`：展开 / 收起面板
-- 开机自启：面板 →「系统功能」→「开机自启」，或执行 `npm run autostart:enable`，会写入 `~/.config/autostart/mem-monitor.desktop`
-- 位置：拖动悬浮球或面板标题栏即可移动，坐标保存在 `anchorRight` / `anchorTop`；面板底栏「重置位置」可恢复右上角默认位置
-- 尺寸：「系统功能」→「悬浮球大小」可选小 / 中 / 大，也可以按住 `Ctrl` 在悬浮球上滚动滚轮调整；默认 1.2 倍
-- 退出：右键托盘图标 →「退出内存监控」
+| 操作 | 方式 |
+| --- | --- |
+| 展开 / 收起 | 点击悬浮球，或按 `Ctrl+Shift+M` |
+| 移动组件 | 拖动悬浮球或面板标题栏 |
+| 调整悬浮球大小 | 「系统功能」→「悬浮球大小」，或按住 `Ctrl` 在悬浮球上滚动 |
+| 重置位置 | 面板底栏「重置位置」 |
+| 开机自启 | 打开「开机自启」，或执行 `npm run autostart:enable` |
+| 退出 | 右键托盘图标 →「退出内存监控」 |
+
+开机自启会写入 `~/.config/autostart/mem-monitor.desktop`。位置保存在 `anchorRight` / `anchorTop`，默认在右上角。
 
 ## 配置
 
@@ -96,7 +126,17 @@ ${XDG_CONFIG_HOME:-~/.config}/Memory Monitor/config.json
 }
 ```
 
-`language` 支持 `auto`、`en-US`、`zh-CN`、`zh-TW`。`auto` 会按系统语言解析，不支持时回退到英文。
+## 多语言
+
+首次运行跟随桌面语言，遇到不支持的语言时回退到英文。
+
+| 语言 | 代码 |
+| --- | --- |
+| English | `en-US` |
+| 简体中文 | `zh-CN` |
+| 繁體中文 | `zh-TW` |
+
+可在「系统功能 → 语言」中切换，也可以直接把 `language` 设为 `auto`、`en-US`、`zh-CN` 或 `zh-TW`。`auto` 会把 `zh-HK` / `zh-TW` 归为繁体，其余非 `zh` / `en` 语言回退英文。
 
 新增语言：在 [`src/locales.js`](src/locales.js) 中复制一份字典，并在 [`src/renderer/index.html`](src/renderer/index.html) 的语言下拉框中加入对应语言代码。
 
@@ -121,18 +161,20 @@ ${XDG_CONFIG_HOME:-~/.config}/Memory Monitor/config.json
 
 ```
 mem-monitor/
-├── bin/mem-monitor          # 启动包装脚本（注入 XWayland 环境变量）
-├── install.sh               # Release 压缩包使用的当前用户安装脚本
+├── bin/mem-monitor               # 启动包装脚本（注入 XWayland 环境变量）
+├── install.sh                    # Release 压缩包使用的当前用户安装脚本
 ├── src/
-│   ├── main.js              # 窗口定位、托盘、IPC、开机自启
-│   ├── metrics.js           # /proc 指标采集与进程聚合
-│   ├── icons.js             # .desktop / 图标主题解析与图标缓存
-│   ├── locales.js           # en-US / zh-CN / zh-TW 文案字典
-│   ├── preload.js           # contextBridge 安全桥
-│   └── renderer/            # 悬浮球 + 面板 UI（原生 HTML/CSS/JS）
-├── scripts/generate-icon.js # 无依赖生成托盘/应用 PNG 图标
-├── docs/                    # 截图
-└── assets/                  # 生成好的图标
+│   ├── main.js                   # 窗口定位、托盘、IPC、开机自启
+│   ├── metrics.js                # /proc 指标采集与进程聚合
+│   ├── icons.js                  # .desktop / 图标主题解析与图标缓存
+│   ├── locales.js                # en-US / zh-CN / zh-TW 文案字典
+│   ├── preload.js                # contextBridge 安全桥
+│   └── renderer/                 # 悬浮球 + 面板 UI（原生 HTML/CSS/JS）
+├── scripts/
+│   ├── generate-icon.js          # 无依赖生成托盘/应用 PNG 图标
+│   └── generate-docs-images.js   # README 横幅与功能图解
+├── docs/                         # 截图与展示图
+└── assets/                       # 生成好的图标
 ```
 
 ## 已知限制
@@ -168,6 +210,12 @@ node --check src/renderer/app.js
 MEM_MONITOR_MODE=collapsed MEM_MONITOR_SNAPSHOT=/tmp/pill.png MEM_MONITOR_SNAPSHOT_EXIT=1 ./bin/mem-monitor
 MEM_MONITOR_SNAPSHOT=/tmp/panel.png MEM_MONITOR_SNAPSHOT_EXIT=1 ./bin/mem-monitor
 MEM_MONITOR_TAB=system MEM_MONITOR_SNAPSHOT=/tmp/system.png MEM_MONITOR_SNAPSHOT_EXIT=1 ./bin/mem-monitor
+```
+
+README 横幅与功能图解由应用截图自动排版生成：
+
+```bash
+npm run docs:images   # 需要 Chrome 或 Chromium，也可用 CHROME=/path/to/chrome 指定
 ```
 
 ## 许可证
