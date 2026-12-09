@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve symlinks so an installed ~/.local/bin/mem-monitor link still finds the app root.
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+ROOT="$(cd -P "$(dirname "$SOURCE")/.." && pwd)"
+ELECTRON="$ROOT/node_modules/.bin/electron"
+
+if [[ ! -x "$ELECTRON" ]]; then
+  echo 'Electron is not installed. Run npm install in the project directory first.' >&2
+  exit 1
+fi
+
+# Must be set before Electron starts: the Wayland compositor ignores window positions otherwise.
+export ELECTRON_OZONE_PLATFORM_HINT="${ELECTRON_OZONE_PLATFORM_HINT:-x11}"
+
+ARGS=(--ozone-platform=x11)
+SANDBOX="$ROOT/node_modules/electron/dist/chrome-sandbox"
+if [[ ! -u "$SANDBOX" ]]; then
+  # Ubuntu 23.10+ restricts unprivileged user namespaces and npm cannot create a
+  # root-owned SUID helper. This UI only loads local files, so fall back rather
+  # than requiring sudo just to launch.
+  ARGS+=(--no-sandbox)
+fi
+
+exec "$ELECTRON" "$ROOT" "${ARGS[@]}" "$@"

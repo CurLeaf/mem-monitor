@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;" />
+  <title>Memory Monitor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-collapsed" data-pressure="low">
+  <div class="stage">
+    <button id="pill" class="card pill" type="button" data-i18n-title="pill.title" title="Click to open Memory Monitor">
+      <span class="pill-ring" id="pillRing"><span class="pill-pct" id="pillPct">--</span></span>
+      <span class="pill-side">
+        <span class="pill-label" data-i18n="pill.label">Memory</span>
+        <span class="pill-state" id="pillState" data-i18n="state.loading">Loading</span>
+      </span>
+    </button>
+
+    <section id="panel" class="card panel" data-i18n-aria="panel.aria" aria-label="Memory Monitor panel">
+      <header class="head">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="6.5" y="6.5" width="11" height="11" rx="3" stroke="currentColor" stroke-width="1.7" />
+              <path d="M10 10.2h4M10 13.8h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              <path d="M9.5 3.5v2M14.5 3.5v2M9.5 18.5v2M14.5 18.5v2M3.5 9.5h2M3.5 14.5h2M18.5 9.5h2M18.5 14.5h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 data-i18n="app.name">Memory Monitor</h1>
+            <p id="headSub" data-i18n="head.subtitle.loading">Reading system memory…</p>
+          </div>
+        </div>
+        <div class="head-actions">
+          <span class="live"><i></i><span data-i18n="head.live">Live</span></span>
+          <button class="icon-btn" id="btnCollapse" type="button" data-i18n-title="head.collapse" title="Collapse (Esc)">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M4 9.5 8 5.5l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <nav class="tabs" id="tabs">
+        <button class="tab is-active" data-tab="clean" type="button" data-i18n="tab.clean">Reclaim</button>
+        <button class="tab" data-tab="system" type="button" data-i18n="tab.system">System</button>
+        <span class="tab-ink" id="tabInk"></span>
+      </nav>
+
+      <div class="panes">
+        <section class="pane is-active" id="pane-clean">
+          <div class="reclaim">
+            <div class="reclaim-visual" aria-hidden="true">
+              <svg viewBox="0 0 48 48">
+                <defs>
+                  <linearGradient id="hexGrad" x1="8" y1="6" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffc247" />
+                    <stop offset="1" stop-color="#ff8a3d" />
+                  </linearGradient>
+                </defs>
+                <path d="M24 4.5 40 13.5v21L24 43.5 8 34.5v-21z" fill="url(#hexGrad)" opacity=".16" />
+                <path d="M24 10.5 35 16.6v14.8L24 37.5 13 31.4V16.6z" fill="none" stroke="url(#hexGrad)" stroke-width="2.4" stroke-linejoin="round" />
+                <path d="M24 17.4l6 3.5v7l-6 3.5-6-3.5v-7z" fill="url(#hexGrad)" />
+                <circle cx="41.5" cy="9.5" r="1.7" fill="#ffc457" />
+                <circle cx="6" cy="30.5" r="1.3" fill="#ffc457" />
+              </svg>
+            </div>
+            <div class="reclaim-copy">
+              <span data-i18n="reclaim.title">Reclaimable cache</span>
+              <strong id="reclaimValue">--</strong>
+              <small data-i18n="reclaim.note">Cleanup is not available yet — preview only</small>
+            </div>
+            <button class="clean-btn" id="btnClean" type="button" disabled data-i18n="reclaim.action" data-i18n-title="reclaim.actionTitle" title="Cleanup is not available yet">Clean</button>
+          </div>
+
+          <div class="section-head">
+            <h2 data-i18n="proc.heading">Top memory usage</h2>
+            <span id="procMeta" class="muted">--</span>
+          </div>
+          <ul class="proc-list" id="procList">
+            <li class="proc-empty" data-i18n="proc.loading">Reading processes…</li>
+          </ul>
+        </section>
+
+        <section class="pane" id="pane-system">
+          <div class="stat-grid">
+            <div class="stat">
+              <span class="stat-label" data-i18n="stat.temp">CPU temp</span>
+              <strong id="statTemp">--<em>°C</em></strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label" data-i18n="stat.used">Used memory</span>
+              <strong id="statUsed">--<em>GB</em></strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label" data-i18n="stat.percent">Usage</span>
+              <strong id="statPct">--<em>%</em></strong>
+            </div>
+          </div>
+
+          <div class="pressure-card" id="pressureCard">
+            <div class="pressure-top">
+              <span class="dot"></span>
+              <span class="pressure-name" data-i18n="pressure.name">Memory pressure</span>
+              <strong id="pressureLabel">--</strong>
+            </div>
+            <div class="pressure-track"><i id="pressureFill"></i></div>
+            <p id="pressureDetail">--</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <span data-i18n="chart.window">Last 60 seconds</span>
+              <div class="legend">
+                <span><i class="lg usage"></i><span data-i18n="chart.usage">Memory</span></span>
+                <span><i class="lg cache"></i><span data-i18n="chart.cache">Cache</span></span>
+              </div>
+            </div>
+            <canvas id="chart"></canvas>
+            <div class="chart-foot" id="chartFoot">--</div>
+          </div>
+
+          <div class="detail-list">
+            <div><span data-i18n="detail.available">Available memory</span><strong id="detailAvail">--</strong></div>
+            <div><span data-i18n="detail.swap">Swap used</span><strong id="detailSwap">--</strong></div>
+            <div><span data-i18n="detail.cache">Cache / reclaimable</span><strong id="detailCache">--</strong></div>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span data-i18n="settings.alert">High usage alert</span>
+              <small data-i18n="settings.alert.hint">Turns red and pulses above 85%</small>
+            </div>
+            <label class="switch"><input type="checkbox" id="optAlert" /><i></i></label>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span data-i18n="settings.autocollapse">Collapse when clicking outside</span>
+              <small data-i18n="settings.autocollapse.hint">Collapse to the corner pill</small>
+            </div>
+            <label class="switch"><input type="checkbox" id="optAutoCollapse" /><i></i></label>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span data-i18n="settings.autostart">Launch at login</span>
+              <small data-i18n="settings.autostart.hint">Start automatically after login</small>
+            </div>
+            <label class="switch"><input type="checkbox" id="optAutostart" /><i></i></label>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span data-i18n="settings.pillSize">Pill size</span>
+              <small data-i18n="settings.pillSize.hint">Ctrl + scroll on the pill to resize</small>
+            </div>
+            <div class="seg" id="pillScaleSeg" role="group" data-i18n-aria="settings.pillSize" aria-label="Pill size">
+              <button type="button" data-scale="1" data-i18n="settings.size.small">Small</button>
+              <button type="button" data-scale="1.2" data-i18n="settings.size.medium">Medium</button>
+              <button type="button" data-scale="1.4" data-i18n="settings.size.large">Large</button>
+            </div>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span data-i18n="settings.language">Language</span>
+              <small data-i18n="settings.language.hint">Follows the system language by default</small>
+            </div>
+            <select class="select" id="optLanguage" data-i18n-aria="settings.language" aria-label="Language">
+              <option value="auto" data-i18n="language.auto">System default</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="zh-TW">繁體中文</option>
+              <option value="en-US">English</option>
+            </select>
+          </div>
+        </section>
+      </div>
+
+      <footer class="foot">
+        <span id="footInfo">Refreshing every second</span>
+        <div class="foot-actions">
+          <button class="ghost" id="btnResetPos" type="button" data-i18n="foot.reset">Reset position</button>
+          <button class="ghost" id="btnRefresh" type="button" data-i18n="foot.refresh">Refresh</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

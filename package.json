@@ -1,0 +1,43 @@
+{
+  "name": "mem-monitor",
+  "productName": "Memory Monitor",
+  "version": "1.0.0",
+  "description": "Always-on-top memory pressure monitor for Linux desktops: live usage, PSI pressure, top process ranking and automatic system-language support.",
+  "main": "src/main.js",
+  "author": "Huabin1010",
+  "license": "MIT",
+  "homepage": "https://github.com/Huabin1010/mem-monitor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Huabin1010/mem-monitor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Huabin1010/mem-monitor/issues"
+  },
+  "keywords": [
+    "linux",
+    "memory",
+    "monitor",
+    "electron",
+    "gnome",
+    "wayland",
+    "psi",
+    "i18n"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "linux"
+  ],
+  "scripts": {
+    "start": "./bin/mem-monitor",
+    "icons": "node scripts/generate-icon.js",
+    "autostart:enable": "mkdir -p ~/.config/autostart && printf '[Desktop Entry]\\nType=Application\\nName=Memory Monitor\\nComment=Memory pressure monitor in the top-right corner\\nExec=%s %s\\nTerminal=false\\nX-GNOME-Autostart-enabled=true\\n' \"$(node -e \"console.log(require('electron'))\")\" \"$(pwd)\" > ~/.config/autostart/mem-monitor.desktop",
+    "autostart:disable": "rm -f ~/.config/autostart/mem-monitor.desktop",
+    "release:tar": "mkdir -p dist && git archive --format=tar.gz --prefix=mem-monitor-$npm_package_version/ -o dist/mem-monitor-$npm_package_version.tar.gz HEAD"
+  },
+  "devDependencies": {
+    "electron": "44.11.5"
+  }
+}
