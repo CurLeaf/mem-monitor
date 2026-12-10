@@ -1,7 +1,7 @@
 {
   "name": "mem-monitor",
   "productName": "Memory Monitor",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Always-on-top memory pressure monitor for Linux desktops: live usage, PSI pressure, top process ranking and automatic system-language support.",
   "main": "src/main.js",
   "author": "Huabin1010",
@@ -37,7 +37,8 @@
     "autostart:enable": "node scripts/autostart.js enable",
     "autostart:disable": "node scripts/autostart.js disable",
     "autostart:status": "node scripts/autostart.js status",
-    "check": "node --check src/main.js && node --check src/autostart.js && node --check src/apps.js && node --check src/icons.js && node --check src/metrics.js && node --check src/locales.js && node --check src/preload.js && node --check src/renderer/app.js && node --check scripts/autostart.js && node --check scripts/generate-icon.js && node --check scripts/generate-docs-images.js && bash -n bin/mem-monitor && bash -n install.sh",
+    "clean:tmp": "node scripts/tmp-clean.js",
+    "check": "node --check src/main.js && node --check src/autostart.js && node --check src/apps.js && node --check src/icons.js && node --check src/metrics.js && node --check src/locales.js && node --check src/preload.js && node --check src/tmpfs.js && node --check src/renderer/app.js && node --check scripts/autostart.js && node --check scripts/generate-icon.js && node --check scripts/generate-docs-images.js && node --check scripts/tmp-clean.js && bash -n bin/mem-monitor && bash -n install.sh",
     "release:tar": "mkdir -p dist && git archive --format=tar.gz --prefix=mem-monitor-$npm_package_version/ -o dist/mem-monitor-$npm_package_version.tar.gz HEAD"
   },
   "devDependencies": {

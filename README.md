@@ -102,8 +102,8 @@ Download `mem-monitor-<version>.tar.gz` from the
 [latest release](https://github.com/Huabin1010/mem-monitor/releases/latest), then:
 
 ```bash
-tar -xzf mem-monitor-2.1.1.tar.gz
-cd mem-monitor-2.1.1
+tar -xzf mem-monitor-2.2.0.tar.gz
+cd mem-monitor-2.2.0
 ./install.sh
 ```
 
@@ -130,6 +130,7 @@ npm start
 | Launch at login | Enable `Launch at login`, or run `npm run autostart:enable` |
 | End an app | `Reclaim` → ✕ on the row → confirm |
 | Keep an app during cleanup | `Reclaim` → lock icon on the row |
+| Safe cleanup | `Reclaim` → `Safe cleanup` below the gauge → confirm |
 | Quit | Tray icon → `Quit Memory Monitor` |
 
 Launch at login writes `~/.config/autostart/mem-monitor.desktop`. Turning the
@@ -138,6 +139,36 @@ same entry, so whichever copy you enable — source checkout or installed releas
 is the one that starts at login. `npm run autostart:status` prints what is
 currently written, `npm run autostart:disable` removes it. Position is saved as
 `anchorRight` / `anchorTop`; the default is the top-right corner.
+
+## Cleaning tmpfs leftovers
+
+`/tmp` and `/dev/shm` are tmpfs mounts: files stored there live in RAM and belong
+to no process, so the TOP list can never show them. The **Safe cleanup** button
+below the gauge on the `Reclaim` tab scans those leftovers and, after
+confirmation, removes only unopened files untouched for more than two hours — no
+app is closed. The same logic is available in a terminal:
+
+```bash
+npm run clean:tmp                              # dry run, changes nothing
+npm run clean:tmp -- --apply                   # delete temp files untouched for 2h
+npm run clean:tmp -- --age 30m --min-size 4M --mount /tmp --apply
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--apply` | actually delete; without it the run only lists |
+| `--age <dur>` | only entries untouched for longer than this, default `2h` (`30m` / `12h` / `3d`) |
+| `--min-size <sz>` | ignore smaller entries, default `1M` |
+| `--mount <path>` | tmpfs mount to scan, repeatable, default `/tmp` and `/dev/shm` |
+
+Safety: only entries owned by the current user and referenced by no process
+(`fd` / `cwd` / `exe`) are removed; sockets, X11/ICE locks, `systemd-private-`,
+`snap-private-` and pulse IPC files are always skipped. The process scan is
+repeated right before deleting, and anything that became busy is left alone.
+
+The report also lists deleted-but-open files: they are gone from the directory
+tree yet pinned in RAM by an inode. Only restarting the holder frees them, so
+they are reported, never touched.
 
 ## Configuration
 

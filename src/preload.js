@@ -28,4 +28,6 @@ contextBridge.exposeInMainWorld('memAPI', {
   setAutostart: (enabled) => ipcRenderer.invoke('set-autostart', Boolean(enabled)),
   killProcess: (key) => ipcRenderer.invoke('kill-process', key),
   cleanProcesses: () => ipcRenderer.invoke('clean-processes'),
+  scanTmpfs: () => ipcRenderer.invoke('scan-tmpfs'),
+  cleanTmpfs: () => ipcRenderer.invoke('clean-tmpfs'),
 });

@@ -48,6 +48,7 @@ const els = {
   optAutoCollapse: $('optAutoCollapse'),
   optAutostart: $('optAutostart'),
   btnClean: $('btnClean'),
+  btnSafeClean: $('btnSafeClean'),
   confirmBar: $('confirmBar'),
   confirmTitle: $('confirmTitle'),
   confirmDetail: $('confirmDetail'),
@@ -319,6 +320,7 @@ function syncCleanSummary() {
   }
   // 不再挂原生 title：系统提示框会盖住面板里的说明文字，动作说明由下方的 reclaimNote 承担
   els.btnClean.disabled = actionBusy || unlocked.length === 0;
+  if (els.btnSafeClean) els.btnSafeClean.disabled = actionBusy;
   if (els.reclaimValue) {
     const text = list.length ? fmtBytes(cleanable) : '--';
     const cut = text.lastIndexOf(' ');
@@ -424,6 +426,40 @@ function requestClean() {
   );
 }
 
+// 安全清理：只删 tmpfs（/tmp、/dev/shm）上没人占用、且超过 2 小时的悬挂文件，
+// 不结束任何应用。先扫描拿到真实数量，再走确认条。
+async function requestSafeClean() {
+  if (actionBusy || !els.btnSafeClean) return;
+  actionBusy = true;
+  els.btnSafeClean.disabled = true;
+  els.btnSafeClean.textContent = t('tmp.scanning');
+  let scan = null;
+  try {
+    scan = await api.scanTmpfs();
+  } catch {
+    scan = null;
+  }
+  actionBusy = false;
+  els.btnSafeClean.textContent = t('tmp.action');
+  els.btnSafeClean.disabled = false;
+  if (!scan || !scan.ok) {
+    showToast(t('tmp.failed'), '', 2600);
+    return;
+  }
+  if (!scan.count) {
+    showToast(t('tmp.none'), '', 2400);
+    return;
+  }
+  openConfirm(
+    { type: 'tmp' },
+    {
+      title: t('tmp.confirm.title'),
+      detail: t('tmp.confirm.detail', { count: scan.count, size: fmtBytes(scan.bytes) }),
+      okLabel: t('tmp.confirm.action'),
+    }
+  );
+}
+
 async function toggleLock(key) {
   if (actionBusy) return;
   const next = protectedKeys();
@@ -444,12 +480,14 @@ async function runPendingAction() {
   const action = pendingAction;
   actionBusy = true;
   els.confirmOk.disabled = true;
-  els.confirmOk.textContent = t('confirm.busy');
+  els.confirmOk.textContent = action.type === 'tmp' ? t('tmp.busy') : t('confirm.busy');
   els.confirmCancel.hidden = true;
   els.confirmBar.classList.add('is-busy');
   let result;
   try {
-    result = action.type === 'kill' ? await api.killProcess(action.key) : await api.cleanProcesses();
+    if (action.type === 'kill') result = await api.killProcess(action.key);
+    else if (action.type === 'tmp') result = await api.cleanTmpfs();
+    else result = await api.cleanProcesses();
   } catch {
     result = { ok: false, reason: 'error' };
   }
@@ -464,6 +502,16 @@ async function runPendingAction() {
           ? t('confirm.none')
           : t('confirm.failed');
     showToast(message, '', 2600);
+    return;
+  }
+  if (action.type === 'tmp') {
+    if (!result.removed) {
+      showToast(t('tmp.none'), '', 2400);
+      syncCleanSummary();
+      return;
+    }
+    showToast(t('tmp.done', { count: result.removed, size: fmtBytes(result.bytes || 0) }), '');
+    syncCleanSummary();
     return;
   }
   if (result.groups > 0) {
@@ -928,6 +976,7 @@ function bindEvents() {
   });
 
   els.btnClean.addEventListener('click', requestClean);
+  if (els.btnSafeClean) els.btnSafeClean.addEventListener('click', requestSafeClean);
   els.confirmCancel.addEventListener('click', () => closeConfirm());
   els.confirmOk.addEventListener('click', () => runPendingAction());
 

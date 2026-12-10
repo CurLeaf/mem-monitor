@@ -75,18 +75,23 @@
               </span>
             </div>
             <div class="reclaim-hero-copy">
-              <div class="reclaim-hero-top">
-                <span class="reclaim-hero-label" data-i18n="reclaim.title">可清理内存</span>
-                <button class="reclaim-cta" id="btnClean" type="button" disabled aria-describedby="reclaimNote">
-                  <span data-i18n="reclaim.action">清理</span>
-                  <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                    <path d="M8 2.6c.38 3 1.4 4.02 4.4 4.4-3 .38-4.02 1.4-4.4 4.4-.38-3-1.4-4.02-4.4-4.4 3-.38 4.02-1.4 4.4-4.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-                    <path d="M13.4 9.6c.18 1.45.75 2.02 2.2 2.2-1.45.18-2.02.75-2.2 2.2-.18-1.45-.75-2.02-2.2-2.2 1.45-.18 2.02-.75 2.2-2.2Z" fill="currentColor" />
-                  </svg>
-                </button>
+              <div class="reclaim-hero-main">
+                <div class="reclaim-hero-text">
+                  <span class="reclaim-hero-label" data-i18n="reclaim.title">可清理内存</span>
+                  <span class="reclaim-hero-share" id="reclaimShare"></span>
+                  <small class="reclaim-hero-note" id="reclaimNote" data-i18n="reclaim.note">一键结束未锁定的高占用应用</small>
+                </div>
+                <div class="reclaim-hero-actions">
+                  <button class="reclaim-cta" id="btnClean" type="button" disabled aria-describedby="reclaimNote">
+                    <span data-i18n="reclaim.action">清理</span>
+                    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                      <path d="M8 2.6c.38 3 1.4 4.02 4.4 4.4-3 .38-4.02 1.4-4.4 4.4-.38-3-1.4-4.02-4.4-4.4 3-.38 4.02-1.4 4.4-4.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                      <path d="M13.4 9.6c.18 1.45.75 2.02 2.2 2.2-1.45.18-2.02.75-2.2 2.2-.18-1.45-.75-2.02-2.2-2.2 1.45-.18 2.02-.75 2.2-2.2Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button class="safe-clean-btn" id="btnSafeClean" type="button" data-i18n="tmp.action">安全清理</button>
+                </div>
               </div>
-              <span class="reclaim-hero-share" id="reclaimShare"></span>
-              <small class="reclaim-hero-note" id="reclaimNote" data-i18n="reclaim.note">一键结束未锁定的高占用应用</small>
             </div>
           </div>
 

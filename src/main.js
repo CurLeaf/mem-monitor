@@ -6,6 +6,7 @@ const path = require('path');
 const { sample } = require('./metrics');
 const { normalizeLocale, translate, LOCALES } = require('./locales');
 const { resolveAppIcon } = require('./icons');
+const { scanTmpfs, cleanTmpfs } = require('./tmpfs');
 const autostart = require('./autostart');
 
 const ROOT = path.join(__dirname, '..');
@@ -911,6 +912,28 @@ ipcMain.handle('set-autostart', (_event, enabled) => {
 });
 ipcMain.handle('kill-process', (_event, key) => killProcessGroup(key));
 ipcMain.handle('clean-processes', () => cleanProcesses());
+
+// 面板「安全清理」：先扫描再确认，删除的是 tmpfs 上无人占用的悬挂文件，不结束任何应用。
+ipcMain.handle('scan-tmpfs', () => {
+  try {
+    const scan = scanTmpfs();
+    return { ok: true, count: scan.count, bytes: scan.bytes };
+  } catch (error) {
+    console.error('tmpfs scan failed:', error.message);
+    return { ok: false, reason: 'error' };
+  }
+});
+
+ipcMain.handle('clean-tmpfs', () => {
+  try {
+    const result = cleanTmpfs();
+    refreshAfterTerminate();
+    return { ok: true, removed: result.removed, bytes: result.bytes, refused: result.refused };
+  } catch (error) {
+    console.error('tmpfs clean failed:', error.message);
+    return { ok: false, reason: 'error' };
+  }
+});
 
 app.on('second-instance', () => {
   setMode('expanded');

@@ -76,8 +76,8 @@
 从 [最新 Release](https://github.com/Huabin1010/mem-monitor/releases/latest) 下载 `mem-monitor-<version>.tar.gz`，然后：
 
 ```bash
-tar -xzf mem-monitor-2.1.1.tar.gz
-cd mem-monitor-2.1.1
+tar -xzf mem-monitor-2.2.0.tar.gz
+cd mem-monitor-2.2.0
 ./install.sh
 ```
 
@@ -102,9 +102,31 @@ npm start
 | 开机自启 | 打开「开机自启」，或执行 `npm run autostart:enable` |
 | 结束应用 | 「清理释放」→ 行尾 ✕ → 确认 |
 | 清理时保留应用 | 「清理释放」→ 点击行尾锁图标 |
+| 安全清理 | 「清理释放」→ 清理仪表下方「安全清理」→ 确认 |
 | 退出 | 右键托盘图标 →「退出内存监控」 |
 
 开机自启会写入 `~/.config/autostart/mem-monitor.desktop`。在正在运行的 app 里打开开关，和执行 `npm run autostart:enable`，写出的是同一份入口；从源码目录还是安装后的目录开启，登录时启动的就是那一份。`npm run autostart:status` 查看当前写入内容，`npm run autostart:disable` 移除。位置保存在 `anchorRight` / `anchorTop`，默认在右上角。
+
+## 清理 tmpfs 残留
+
+`/tmp`、`/dev/shm` 挂在 tmpfs 上，里面的文件直接占用内存，却不属于任何进程，所以 TOP 列表永远看不到它们。面板「清理释放」页里清理仪表下方的 **安全清理** 按钮会扫描这类「悬挂」残留，确认后只删除无人占用、且超过 2 小时没有改动的文件，不结束任何应用。同样的能力在终端里：
+
+```bash
+npm run clean:tmp                              # 只列出，不改动
+npm run clean:tmp -- --apply                   # 删除没人占用、超过 2 小时的临时文件
+npm run clean:tmp -- --age 30m --min-size 4M --mount /tmp --apply
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `--apply` | 真正删除，默认只做试运行 |
+| `--age <时长>` | 只看超过这么久没被改动的条目，默认 `2h`（`30m` / `12h` / `3d`） |
+| `--min-size <大小>` | 忽略太小的条目，默认 `1M` |
+| `--mount <路径>` | 指定 tmpfs 挂载点，可重复，默认 `/tmp` 和 `/dev/shm` |
+
+安全边界：只删当前用户拥有、且确认未被任何进程（`fd` / `cwd` / `exe`）引用的条目；socket、X11/ICE 锁、`systemd-private-`、`snap-private-`、pulse 等 IPC 文件永远跳过。删除前会重新扫一遍，期间被打开就放弃。
+
+脚本同时会报告「已删除但仍被进程打开」（deleted-but-open）的文件：它们已经不在目录树里，却仍被 inode 钉在内存中，只能靠重启持有进程释放，所以只报告、不处理。
 
 ## 配置
 
