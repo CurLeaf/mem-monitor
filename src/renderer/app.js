@@ -4,29 +4,26 @@ const api = window.memAPI;
 
 const $ = (id) => document.getElementById(id);
 
-const PALETTE = [
-  ['#4f7df9', '#7c5cf0'],
-  ['#1eb980', '#5fd6a5'],
-  ['#f5a524', '#ffc96b'],
-  ['#9b6cf2', '#c9a9ff'],
-  ['#f25f8c', '#ff9db8'],
-  ['#1fb6cc', '#6ee0ef'],
-  ['#e8734a', '#ffb08f'],
-  ['#64748b', '#9aa8bd'],
-];
-
 const els = {
   body: document.body,
   pill: $('pill'),
   pillRing: $('pillRing'),
   pillPct: $('pillPct'),
-  pillState: $('pillState'),
+  pillTrend: $('pillTrend'),
+  pillPressureLabel: $('pillPressureLabel'),
+  pillPsi: $('pillPsi'),
+  pillCpu: $('pillCpu'),
   headSub: $('headSub'),
   panelHead: document.querySelector('.panel .head'),
   tabs: $('tabs'),
   tabInk: $('tabInk'),
   reclaimValue: $('reclaimValue'),
+  reclaimUnit: $('reclaimUnit'),
+  reclaimNote: $('reclaimNote'),
+  reclaimRingArc: $('reclaimRingArc'),
+  reclaimShare: $('reclaimShare'),
   procMeta: $('procMeta'),
+  btnServices: $('btnServices'),
   procList: $('procList'),
   statTemp: $('statTemp'),
   statUsed: $('statUsed'),
@@ -39,20 +36,36 @@ const els = {
   detailAvail: $('detailAvail'),
   detailSwap: $('detailSwap'),
   detailCache: $('detailCache'),
-  footInfo: $('footInfo'),
   optAlert: $('optAlert'),
   optAutoCollapse: $('optAutoCollapse'),
   optAutostart: $('optAutostart'),
-  optLanguage: $('optLanguage'),
-  pillScaleSeg: $('pillScaleSeg'),
+  btnClean: $('btnClean'),
+  confirmBar: $('confirmBar'),
+  confirmTitle: $('confirmTitle'),
+  confirmDetail: $('confirmDetail'),
+  confirmCancel: $('confirmCancel'),
+  confirmOk: $('confirmOk'),
 };
 
 let stats = null;
-let config = { autoCollapse: true, alertEnabled: true, pillScale: 1.2, language: 'auto' };
+let config = {
+  autoCollapse: true,
+  alertEnabled: true,
+  showSystemServices: false,
+  pillScale: 1.2,
+  protectedApps: [],
+};
 let i18n = { locale: 'en-US', dict: {} };
 let activeTab = 'clean';
 let lastChartData = { usage: [], cache: [] };
 const iconUrls = new Map();
+let pendingAction = null;
+let confirmTimer = 0;
+let actionBusy = false;
+
+function protectedKeys() {
+  return new Set(Array.isArray(config.protectedApps) ? config.protectedApps : []);
+}
 
 const DRAG_THRESHOLD = 4;
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
@@ -89,9 +102,6 @@ function applyStaticI18n() {
   for (const node of document.querySelectorAll('[data-i18n-aria]')) {
     node.setAttribute('aria-label', t(node.dataset.i18nAria));
   }
-  els.footInfo.textContent = t('foot.info', {
-    time: new Date().toLocaleTimeString(i18n.locale, { hour12: false }),
-  });
 }
 
 function applyI18n(payload) {
@@ -99,6 +109,7 @@ function applyI18n(payload) {
   i18n = { locale: payload.locale, dict: payload.dict || {} };
   nf1 = createNumberFormat(i18n.locale);
   applyStaticI18n();
+  syncServicesToggle();
   if (stats) render(stats);
 }
 
@@ -137,6 +148,8 @@ function applyMode(mode) {
       syncTabInk();
       drawChart(lastChartData);
     });
+  } else {
+    closeConfirm(true);
   }
 }
 
@@ -175,35 +188,238 @@ function syncTabInk() {
 
 function renderProcesses(processes) {
   if (!i18n.dict || !Object.keys(i18n.dict).length) return;
-  if (!Array.isArray(processes) || processes.length === 0) {
+  const all = Array.isArray(processes) ? processes : [];
+  if (all.length === 0) {
     els.procList.innerHTML = `<li class="proc-empty">${escapeHtml(t('proc.loading'))}</li>`;
     return;
   }
-  els.procList.innerHTML = processes
+  const visible = config.showSystemServices ? all : all.filter((proc) => proc.kind !== 'service');
+  if (visible.length === 0) {
+    els.procList.innerHTML = `<li class="proc-empty">${escapeHtml(t('proc.servicesHidden'))}</li>`;
+    return;
+  }
+  const lockedKeys = protectedKeys();
+  const lockIcon = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.3" y="7.1" width="9.4" height="6.1" rx="1.5" fill="currentColor"/><path d="M5.7 7V5.4a2.3 2.3 0 0 1 4.6 0V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const unlockIcon = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.4" rx="1.6" stroke="currentColor" stroke-width="1.3"/><path d="M5.6 7V5.3a2.4 2.4 0 0 1 4.2-1.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+  const killIcon = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  els.procList.innerHTML = visible
     .map((proc) => {
-      const [c1, c2] = PALETTE[(proc.color || 0) % PALETTE.length];
+      const key = escapeHtml(proc.key || '');
       const name = escapeHtml(proc.name || t('proc.unknown'));
       const initial = escapeHtml((proc.name || '?').trim().charAt(0).toUpperCase() || '?');
       const count =
         proc.count > 1 ? t('proc.unitMany', { count: proc.count }) : t('proc.unitOne');
       const bar = Math.max(2, Math.min(100, proc.bar || 0));
       const iconUrl = iconUrls.get(proc.key);
+      const locked = lockedKeys.has(proc.key);
+      const killable = proc.killable === undefined || proc.killable > 0;
+      const lockTitle = locked ? t('proc.unlockTitle') : t('proc.lockTitle');
+      const killTitle = locked
+        ? t('proc.kill.locked')
+        : proc.kind === 'self'
+          ? t('proc.kill.self')
+        : killable
+          ? t('proc.killTitle')
+          : t('proc.kill.unavailable');
       const avatar = iconUrl
         ? `<div class="avatar has-icon"><img src="${escapeHtml(iconUrl)}" alt="" draggable="false"></div>`
-        : `<div class="avatar" style="--c1:${c1};--c2:${c2}">${initial}</div>`;
-      return `<li class="proc">
+        : `<div class="avatar">${initial}</div>`;
+      return `<li class="proc${locked ? ' is-locked' : ''}">
         ${avatar}
         <div class="proc-body">
           <div class="proc-top">
             <span class="proc-name" title="${name}">${name}</span>
             <span class="proc-sub">${count}</span>
           </div>
-          <div class="proc-bar"><i style="width:${bar}%;--c1:${c1};--c2:${c2}"></i></div>
+          <div class="proc-bar"><i style="width:${bar}%"></i></div>
         </div>
         <span class="proc-size">${fmtBytes(proc.rss)}</span>
+        <span class="proc-actions">
+          <button class="row-btn lock${locked ? ' is-on' : ''}" type="button" data-action="lock" data-key="${key}" title="${escapeHtml(lockTitle)}" aria-label="${escapeHtml(lockTitle)}" aria-pressed="${locked}">${locked ? lockIcon : unlockIcon}</button>
+          <button class="row-btn kill" type="button" data-action="kill" data-key="${key}" title="${escapeHtml(killTitle)}" aria-label="${escapeHtml(killTitle)}"${locked || !killable ? ' disabled' : ''}>${killIcon}</button>
+        </span>
       </li>`;
     })
     .join('');
+}
+
+function syncCleanSummary() {
+  if (!els.btnClean) return;
+  const list = stats && Array.isArray(stats.processes) ? stats.processes : [];
+  const lockedKeys = protectedKeys();
+  const isKillable = (proc) => proc.killable === undefined || proc.killable > 0;
+  const unlocked = list.filter((proc) => !lockedKeys.has(proc.key) && isKillable(proc));
+  const cleanable = unlocked.reduce((sum, proc) => sum + (proc.rss || 0), 0);
+  const lockedInList = list.filter((proc) => lockedKeys.has(proc.key)).length;
+  const totalMem = stats && stats.mem ? stats.mem.total : 0;
+  const ratio = totalMem > 0 ? Math.min(1, cleanable / totalMem) : 0;
+  if (els.reclaimRingArc) {
+    const circumference = 2 * Math.PI * 44;
+    els.reclaimRingArc.style.strokeDasharray = `${(circumference * ratio).toFixed(2)} ${circumference.toFixed(2)}`;
+  }
+  if (els.reclaimShare) {
+    els.reclaimShare.textContent = totalMem > 0 && list.length
+      ? t('reclaim.share', { percent: Math.round(ratio * 100) })
+      : '';
+  }
+  // 不再挂原生 title：系统提示框会盖住面板里的说明文字，动作说明由下方的 reclaimNote 承担
+  els.btnClean.disabled = actionBusy || unlocked.length === 0;
+  if (els.reclaimValue) {
+    const text = list.length ? fmtBytes(cleanable) : '--';
+    const cut = text.lastIndexOf(' ');
+    els.reclaimValue.textContent = cut > 0 ? text.slice(0, cut) : text;
+    if (els.reclaimUnit) els.reclaimUnit.textContent = cut > 0 ? text.slice(cut + 1) : '';
+  }
+  if (els.reclaimNote) {
+    els.reclaimNote.textContent = lockedInList
+      ? t('reclaim.noteLocked', { count: lockedInList })
+      : t('reclaim.note');
+  }
+}
+
+function openConfirm(action, { title, detail, okLabel }) {
+  clearTimeout(confirmTimer);
+  pendingAction = action;
+  els.confirmBar.hidden = false;
+  els.confirmBar.classList.remove('is-toast', 'is-busy');
+  els.confirmTitle.textContent = title;
+  els.confirmDetail.textContent = detail || '';
+  els.confirmDetail.hidden = !detail;
+  els.confirmCancel.hidden = false;
+  els.confirmOk.hidden = false;
+  els.confirmOk.disabled = false;
+  els.confirmCancel.textContent = t('confirm.cancel');
+  els.confirmOk.textContent = okLabel;
+  els.confirmCancel.focus({ preventScroll: true });
+}
+
+function closeConfirm(force = false) {
+  if (actionBusy && !force) return;
+  clearTimeout(confirmTimer);
+  pendingAction = null;
+  actionBusy = false;
+  if (els.confirmBar) {
+    els.confirmBar.hidden = true;
+    els.confirmBar.classList.remove('is-toast', 'is-busy');
+  }
+  syncCleanSummary();
+}
+
+function showToast(title, detail, ttl = 3200) {
+  clearTimeout(confirmTimer);
+  pendingAction = null;
+  els.confirmBar.hidden = false;
+  els.confirmBar.classList.add('is-toast');
+  els.confirmBar.classList.remove('is-busy');
+  els.confirmTitle.textContent = title;
+  els.confirmDetail.textContent = detail || '';
+  els.confirmDetail.hidden = !detail;
+  els.confirmCancel.hidden = true;
+  els.confirmOk.hidden = true;
+  confirmTimer = setTimeout(() => {
+    els.confirmBar.hidden = true;
+    els.confirmBar.classList.remove('is-toast');
+    syncCleanSummary();
+  }, ttl);
+}
+
+function requestKill(key) {
+  if (actionBusy) return;
+  if (!stats || !Array.isArray(stats.processes)) return;
+  if (protectedKeys().has(key)) {
+    showToast(t('confirm.locked'), '', 2400);
+    return;
+  }
+  const proc = stats.processes.find((item) => item.key === key);
+  if (!proc) {
+    showToast(t('confirm.none'), '', 2400);
+    return;
+  }
+  openConfirm(
+    { type: 'kill', key },
+    {
+      title: t('confirm.kill.title', { name: proc.name }),
+      detail: t('confirm.kill.detail', { count: proc.count, size: fmtBytes(proc.rss) }),
+      okLabel: t('confirm.kill'),
+    }
+  );
+}
+
+function requestClean() {
+  if (actionBusy) return;
+  if (!stats || !Array.isArray(stats.processes)) return;
+  const lockedKeys = protectedKeys();
+  const isKillable = (proc) => proc.killable === undefined || proc.killable > 0;
+  const candidates = stats.processes.filter((proc) => !lockedKeys.has(proc.key) && isKillable(proc));
+  if (!candidates.length) {
+    showToast(t('confirm.none'), '', 2400);
+    return;
+  }
+  const bytes = candidates.reduce((sum, proc) => sum + (proc.rss || 0), 0);
+  openConfirm(
+    { type: 'clean' },
+    {
+      title: t('confirm.clean.title', { count: candidates.length }),
+      detail: t('confirm.clean.detail', {
+        size: fmtBytes(bytes),
+        locked: stats.processes.filter((proc) => lockedKeys.has(proc.key)).length,
+      }),
+      okLabel: t('confirm.clean'),
+    }
+  );
+}
+
+async function toggleLock(key) {
+  if (actionBusy) return;
+  const next = protectedKeys();
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  try {
+    const saved = await api.setConfig('protectedApps', [...next]);
+    if (saved) config = { ...config, ...saved };
+  } catch {
+    return;
+  }
+  if (stats) renderProcesses(stats.processes);
+  syncCleanSummary();
+}
+
+async function runPendingAction() {
+  if (!pendingAction || actionBusy) return;
+  const action = pendingAction;
+  actionBusy = true;
+  els.confirmOk.disabled = true;
+  els.confirmOk.textContent = t('confirm.busy');
+  els.confirmCancel.hidden = true;
+  els.confirmBar.classList.add('is-busy');
+  let result;
+  try {
+    result = action.type === 'kill' ? await api.killProcess(action.key) : await api.cleanProcesses();
+  } catch {
+    result = { ok: false, reason: 'error' };
+  }
+  actionBusy = false;
+  if (!result || !result.ok) {
+    const message =
+      result && result.reason === 'locked'
+        ? t('confirm.locked')
+        : result && result.reason === 'denied'
+          ? t('confirm.denied')
+        : result && result.reason === 'none'
+          ? t('confirm.none')
+          : t('confirm.failed');
+    showToast(message, '', 2600);
+    return;
+  }
+  if (result.groups > 0) {
+    showToast(
+      t('confirm.done', { count: result.groups, size: fmtBytes(result.bytes || 0) }),
+      result.pending > 0 ? t('confirm.sent') : ''
+    );
+  } else {
+    showToast(t('confirm.sent'), '');
+  }
+  syncCleanSummary();
 }
 
 function render(next) {
@@ -218,21 +434,62 @@ function render(next) {
 
   const ringPercent = Math.max(2, Math.min(100, mem.percent));
   els.pillRing.style.setProperty('--pct', ringPercent.toFixed(0));
-  els.pillPct.textContent = `${percent}%`;
+  els.pillPct.innerHTML = `${percent}<span class="pill-pct-sign">%</span>`;
   const stateLabel = t(`pressure.${next.pressure.level}`);
-  els.pillState.textContent = t(`pressure.pill.${next.pressure.level}`);
+  const stateShort = { low: 'LOW', medium: 'MID', high: 'HIGH' }[next.pressure.level] || '--';
+  const usageHistory = Array.isArray(next.history?.usage) ? next.history.usage : [];
+  const priorUsage = usageHistory.length > 16 ? usageHistory[usageHistory.length - 17] : usageHistory[0];
+  const usageDelta = priorUsage == null ? 0 : mem.percent - priorUsage;
+  const trend = usageDelta > 0.5 ? '↗' : usageDelta < -0.5 ? '↘' : '→';
+  const trendClass = usageDelta > 0.5 ? 'is-up' : usageDelta < -0.5 ? 'is-down' : 'is-flat';
+  const psiText = Number.isFinite(next.psi?.some10) ? next.psi.some10.toFixed(2) : '--';
+  const cpuText = next.tempC == null ? '--' : `${Math.round(next.tempC)}°`;
+  els.pillTrend.textContent = trend;
+  els.pillTrend.className = `pill-trend ${trendClass}`;
+  els.pillPressureLabel.textContent = stateShort;
+  els.pillPsi.textContent = psiText;
+  els.pillCpu.textContent = cpuText;
+  els.pill.setAttribute(
+    'aria-label',
+    `${t('app.name')} ${percent}% · ${stateLabel} · PSI ${psiText} · CPU ${cpuText}`
+  );
 
-  els.headSub.textContent = t('head.subtitle', {
-    size: Math.round(bytesToGb(mem.total)),
-    state: stateLabel,
-  });
-  els.reclaimValue.textContent = fmtBytes(mem.reclaimable);
+  if (els.headSub) {
+    els.headSub.textContent = '';
+    els.headSub.append(
+      t('head.subtitle', { size: Math.round(bytesToGb(mem.total)), state: '' }),
+      Object.assign(document.createElement('span'), {
+        className: 'head-state',
+        textContent: stateLabel,
+      })
+    );
+  }
   els.procMeta.textContent = t('proc.count', { count: next.processCount || 0 });
   renderProcesses(next.processes);
+  if (
+    !actionBusy &&
+    pendingAction &&
+    pendingAction.type === 'kill' &&
+    !(next.processes || []).some((proc) => proc.key === pendingAction.key)
+  ) {
+    closeConfirm(true);
+  }
+  syncCleanSummary();
 
   els.statTemp.innerHTML = `${next.tempC == null ? '--' : next.tempC}<em>°C</em>`;
   els.statUsed.innerHTML = `${nf1.format(bytesToGb(mem.used))}<em>GB</em>`;
   els.statPct.innerHTML = `${percent}<em>%</em>`;
+
+  // 4px 竖向微型轨道：温度 / 已用占比 / 总占用率
+  const setTrack = (el, value) => {
+    const stat = el.closest('.stat');
+    if (!stat) return;
+    const fill = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+    stat.style.setProperty('--fill', `${fill.toFixed(0)}%`);
+  };
+  setTrack(els.statTemp, next.tempC == null ? 0 : (next.tempC / 100) * 100);
+  setTrack(els.statUsed, mem.total > 0 ? (mem.used / mem.total) * 100 : 0);
+  setTrack(els.statPct, percent);
 
   els.pressureLabel.textContent = stateLabel;
   const score = Math.max(mem.percent, Math.min(100, next.psi.some10 * 2));
@@ -257,10 +514,6 @@ function render(next) {
     usage: mem.percent.toFixed(0),
     cache: mem.cachePercent.toFixed(0),
   });
-  els.footInfo.textContent = t('foot.info', {
-    time: new Date().toLocaleTimeString(i18n.locale, { hour12: false }),
-  });
-
   lastChartData = next.history || lastChartData;
   drawChart(lastChartData);
 }
@@ -302,7 +555,7 @@ function drawChart(data) {
   const points = 60;
   const xFor = (index) => (index / (points - 1)) * w;
 
-  ctx.strokeStyle = '#eaeef6';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
   ctx.lineWidth = 1;
   ctx.setLineDash([3, 4]);
   for (const value of [25, 50, 75]) {
@@ -314,14 +567,14 @@ function drawChart(data) {
   }
   ctx.setLineDash([]);
 
-  ctx.strokeStyle = 'rgba(229, 72, 77, 0.32)';
+  ctx.strokeStyle = 'rgba(229, 42, 1, 0.32)';
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
   ctx.moveTo(0, yFor(85));
   ctx.lineTo(w, yFor(85));
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(229, 72, 77, 0.55)';
+  ctx.fillStyle = 'rgba(229, 42, 1, 0.8)';
   ctx.font = '600 8px "Noto Sans CJK SC", Ubuntu, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText('85%', w - 1, yFor(85) - 3);
@@ -341,31 +594,27 @@ function drawChart(data) {
   if (cache.length > 1) {
     ctx.beginPath();
     traceSmooth(ctx, cache);
-    ctx.strokeStyle = 'rgba(52, 195, 143, 0.9)';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(201, 203, 211, 0.38)';
+    ctx.lineWidth = 1.4;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    ctx.setLineDash([3, 3]);
     ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   if (usage.length > 1) {
-    const fill = ctx.createLinearGradient(0, padTop, 0, h);
-    fill.addColorStop(0, 'rgba(79, 125, 249, 0.26)');
-    fill.addColorStop(1, 'rgba(124, 92, 240, 0.02)');
     ctx.beginPath();
     traceSmooth(ctx, usage);
     ctx.lineTo(usage[usage.length - 1].x, h);
     ctx.lineTo(usage[0].x, h);
     ctx.closePath();
-    ctx.fillStyle = fill;
+    ctx.fillStyle = 'rgba(134, 109, 238, 0.14)';
     ctx.fill();
 
-    const stroke = ctx.createLinearGradient(0, 0, w, 0);
-    stroke.addColorStop(0, '#4f7df9');
-    stroke.addColorStop(1, '#7c5cf0');
     ctx.beginPath();
     traceSmooth(ctx, usage);
-    ctx.strokeStyle = stroke;
+    ctx.strokeStyle = '#866dee';
     ctx.lineWidth = 2.2;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -376,18 +625,15 @@ function drawChart(data) {
   if (lastUsage) {
     ctx.beginPath();
     ctx.arc(lastUsage.x, lastUsage.y, 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#fff';
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#4f7df9';
-    ctx.stroke();
   }
 
   const lastCache = cache[cache.length - 1];
   if (lastCache) {
     ctx.beginPath();
     ctx.arc(lastCache.x, lastCache.y, 2.4, 0, Math.PI * 2);
-    ctx.fillStyle = '#34c38f';
+    ctx.fillStyle = 'rgba(201, 203, 211, 0.7)';
     ctx.fill();
   }
 }
@@ -396,16 +642,27 @@ function applyPillScale(scale) {
   const value = Number(scale);
   const safe = Number.isFinite(value) ? Math.min(1.6, Math.max(1, value)) : 1.2;
   document.documentElement.style.setProperty('--ps', String(safe));
-  for (const button of els.pillScaleSeg.querySelectorAll('button')) {
-    button.classList.toggle('active', Math.abs(Number(button.dataset.scale) - safe) < 0.001);
-  }
+}
+
+function syncServicesToggle() {
+  if (!els.btnServices) return;
+  const shown = Boolean(config.showSystemServices);
+  const label = t(shown ? 'proc.hideServices' : 'proc.showServices');
+  els.btnServices.classList.toggle('is-on', shown);
+  els.btnServices.setAttribute('aria-pressed', String(shown));
+  els.btnServices.setAttribute('aria-label', label);
+  els.btnServices.title = label;
+  const open = els.btnServices.querySelector('.eye-open');
+  const closed = els.btnServices.querySelector('.eye-closed');
+  if (open) open.hidden = !shown;
+  if (closed) closed.hidden = shown;
 }
 
 function syncSwitches() {
   els.optAlert.checked = Boolean(config.alertEnabled);
   els.optAutoCollapse.checked = Boolean(config.autoCollapse);
-  if (els.optLanguage) els.optLanguage.value = config.language || 'auto';
   applyPillScale(config.pillScale);
+  syncServicesToggle();
   if (stats) {
     const percent = Math.round(stats.mem.percent);
     els.body.classList.toggle('alert-on', Boolean(config.alertEnabled) && percent >= 85);
@@ -505,13 +762,24 @@ function bindEvents() {
     }
   });
   $('btnCollapse').addEventListener('click', () => api.setMode('collapsed', false));
-  $('btnRefresh').addEventListener('click', () => api.refresh());
-  $('btnResetPos').addEventListener('click', () => api.resetPosition());
 
   els.tabs.addEventListener('click', (event) => {
     const tab = event.target.closest('.tab');
     if (tab) setTab(tab.dataset.tab);
   });
+
+  els.procList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const key = button.dataset.key;
+    if (!key) return;
+    if (button.dataset.action === 'lock') toggleLock(key);
+    else if (button.dataset.action === 'kill') requestKill(key);
+  });
+
+  els.btnClean.addEventListener('click', requestClean);
+  els.confirmCancel.addEventListener('click', () => closeConfirm());
+  els.confirmOk.addEventListener('click', () => runPendingAction());
 
   els.optAlert.addEventListener('change', async () => {
     config = await api.setConfig('alertEnabled', els.optAlert.checked);
@@ -523,39 +791,23 @@ function bindEvents() {
     syncSwitches();
   });
 
+  els.btnServices.addEventListener('click', async () => {
+    config = await api.setConfig('showSystemServices', !config.showSystemServices);
+    syncSwitches();
+    if (stats) renderProcesses(stats.processes);
+  });
+
   els.optAutostart.addEventListener('change', async () => {
     els.optAutostart.checked = await api.setAutostart(els.optAutostart.checked);
   });
 
-  els.pillScaleSeg.addEventListener('click', async (event) => {
-    const button = event.target.closest('button[data-scale]');
-    if (!button) return;
-    config = await api.setConfig('pillScale', Number(button.dataset.scale));
-    syncSwitches();
-  });
-
-  if (els.optLanguage) {
-    els.optLanguage.addEventListener('change', async () => {
-      config = await api.setConfig('language', els.optLanguage.value);
-      syncSwitches();
-    });
-  }
-
-  els.pill.addEventListener(
-    'wheel',
-    async (event) => {
-      if (!event.ctrlKey) return;
-      event.preventDefault();
-      const step = event.deltaY < 0 ? 0.1 : -0.1;
-      const next = Math.round((Number(config.pillScale) + step) * 10) / 10;
-      config = await api.setConfig('pillScale', next);
-      syncSwitches();
-    },
-    { passive: false }
-  );
-
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && els.body.classList.contains('mode-expanded')) {
+    if (event.key !== 'Escape') return;
+    if (els.confirmBar && !els.confirmBar.hidden) {
+      closeConfirm();
+      return;
+    }
+    if (els.body.classList.contains('mode-expanded')) {
       if (dragState) endDrag(null, true);
       api.setMode('collapsed', false);
     }
@@ -584,6 +836,8 @@ function bindEvents() {
   api.onConfig((next) => {
     config = { ...config, ...next };
     syncSwitches();
+    if (stats) renderProcesses(stats.processes);
+    syncCleanSummary();
   });
 }
 

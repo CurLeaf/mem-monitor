@@ -1,5 +1,6 @@
 node_modules/
 docs/.build/
+generate/
 dist/
 out/
 tmp/

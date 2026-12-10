@@ -53,10 +53,10 @@ function banner({ lang }) {
 ${baseStyles}
   body {
     background:
-      radial-gradient(900px 620px at 80% 40%, rgba(99, 102, 241, 0.28), transparent 62%),
-      radial-gradient(700px 520px at 6% 104%, rgba(34, 197, 94, 0.14), transparent 60%),
-      radial-gradient(520px 420px at 54% 108%, rgba(56, 189, 248, 0.10), transparent 65%),
-      linear-gradient(155deg, #0a0c17 0%, #11152a 52%, #0a0c17 100%);
+      radial-gradient(900px 620px at 80% 40%, rgba(134, 109, 238, 0.18), transparent 62%),
+      radial-gradient(700px 520px at 6% 104%, rgba(92, 74, 164, 0.14), transparent 60%),
+      radial-gradient(520px 420px at 54% 108%, rgba(63, 153, 232, 0.06), transparent 65%),
+      linear-gradient(155deg, #000 0%, #0a0a0a 52%, #000 100%);
   }
   .dots {
     position: absolute; inset: 0;
@@ -69,57 +69,57 @@ ${baseStyles}
   .ring {
     position: absolute; left: 690px; top: 46px; width: 540px; height: 540px;
     border-radius: 50%;
-    border: 1px solid rgba(129, 140, 248, 0.18);
-    box-shadow: 0 0 140px rgba(99, 102, 241, 0.22) inset;
+    border: 1px solid rgba(134, 109, 238, 0.28);
+    box-shadow: 0 0 140px rgba(134, 109, 238, 0.16) inset;
   }
   .left { position: absolute; left: 72px; top: 54px; width: 560px; }
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand img {
     width: 36px; height: 36px; border-radius: 10px;
-    box-shadow: 0 8px 22px rgba(99, 102, 241, 0.45);
+    box-shadow: 0 8px 22px rgba(134, 109, 238, 0.55);
   }
   .brand-name {
     font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em;
-    color: #d6d9ee; text-transform: uppercase;
+    color: #c9cbd3; text-transform: uppercase;
   }
   .brand-tag {
     margin-left: 2px; padding: 3px 8px; border-radius: 999px;
-    font-size: 10.5px; letter-spacing: 0.06em; color: #8b94b8;
+    font-size: 10.5px; letter-spacing: 0.06em; color: #9899a3;
     border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.04);
   }
   h1 {
     margin: 26px 0 10px; font-size: 62px; line-height: 1.04;
-    letter-spacing: -0.035em; font-weight: 700; color: #f8f9ff;
-    text-shadow: 0 12px 40px rgba(79, 70, 229, 0.35);
+    letter-spacing: -0.035em; font-weight: 700; color: #f4f5f8;
+    text-shadow: 0 12px 40px rgba(134, 109, 238, 0.24);
   }
   .lead {
     margin: 0; font-size: 24px; line-height: 1.36; font-weight: 600;
-    letter-spacing: -0.012em; color: #e6e9ff;
+    letter-spacing: -0.012em; color: #c9cbd3;
   }
   .body {
     margin: 18px 0 22px; max-width: 512px; font-size: 15.5px; line-height: 1.72;
-    color: #9aa3c2;
+    color: #9899a3;
   }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 530px; }
   .chip {
     padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
-    letter-spacing: 0.01em; color: #c7cce4;
+    letter-spacing: 0.01em; color: #c9cbd3;
     background: rgba(255,255,255,0.045);
     border: 1px solid rgba(255,255,255,0.10);
   }
   .url {
     margin-top: 27px; display: flex; align-items: center; gap: 9px;
     font-family: "Ubuntu Mono", "DejaVu Sans Mono", monospace;
-    font-size: 12.5px; letter-spacing: 0.01em; color: #8d97b8;
+    font-size: 12.5px; letter-spacing: 0.01em; color: #9899a3;
   }
   .url i {
-    width: 7px; height: 7px; border-radius: 50%; background: #34d399;
-    box-shadow: 0 0 12px rgba(52, 211, 153, 0.85);
+    width: 7px; height: 7px; border-radius: 50%; background: #40eb85;
+    box-shadow: 0 0 12px rgba(64, 235, 133, 0.85);
   }
   .stage { position: absolute; left: 610px; top: 0; width: 670px; height: 640px; }
   .glow {
     position: absolute; left: 30px; top: 70px; width: 560px; height: 520px;
-    background: radial-gradient(closest-side, rgba(99, 102, 241, 0.38), transparent 72%);
+    background: radial-gradient(closest-side, rgba(134, 109, 238, 0.30), transparent 72%);
     filter: blur(14px);
   }
   .panel {
@@ -130,11 +130,11 @@ ${baseStyles}
   .panel.front { left: 58px; top: 48px; transform: rotate(-4deg); }
   .pill-row { margin-top: 26px; display: flex; align-items: center; gap: 16px; }
   .pill-row img {
-    height: 66px; width: auto; transform: rotate(-2deg);
+    height: 100px; width: auto; transform: rotate(-2deg);
     filter: drop-shadow(0 12px 22px rgba(2, 4, 12, 0.5));
   }
-  .pill-copy b { display: block; font-size: 13.5px; font-weight: 600; color: #e7e9f8; }
-  .pill-copy span { display: block; margin-top: 3px; font-size: 12px; color: #8d97b8; }
+  .pill-copy b { display: block; font-size: 13.5px; font-weight: 600; color: #f4f5f8; }
+  .pill-copy span { display: block; margin-top: 3px; font-size: 12px; color: #9899a3; }
 </style></head>
 <body>
   <div class="frame">
@@ -150,17 +150,17 @@ ${baseStyles}
       <p class="lead">${zh ? '常驻桌角的 Linux<br>内存压力监控。' : 'Always-on-top memory pressure<br>for your Linux desktop.'}</p>
       <p class="body">${zh
         ? '悬浮球实时显示内存占用与压力等级，点开即可查看占用最高的应用、PSI 压力与 60 秒趋势。无需 root，也不打扰。'
-        : 'Live usage, PSI pressure and the top memory consumers in a corner pill. Click to expand — no dashboard, no root, no noise.'}</p>
+        : 'Live usage, PSI pressure and the top memory consumers in a corner ball. Click to expand — no dashboard, no root, no noise.'}</p>
       <div class="chips">
         <span class="chip">${zh ? '实时 PSI' : 'Real-time PSI'}</span>
-        <span class="chip">${zh ? '占用 TOP 8' : 'Top 8 apps'}</span>
+        <span class="chip">${zh ? '占用 TOP 12' : 'Top 12 apps'}</span>
         <span class="chip">${zh ? '简体 / 繁体 / EN' : 'EN / 简中 / 繁中'}</span>
         <span class="chip">${zh ? '始终置顶' : 'Always on top'}</span>
       </div>
       <div class="pill-row">
         <img src="../${pill}" alt="">
         <div class="pill-copy">
-          <b>${zh ? '桌角悬浮球' : 'The corner pill'}</b>
+          <b>${zh ? '桌角悬浮球' : 'The corner ball'}</b>
           <span>${zh ? '点击展开完整面板' : 'Click to expand the full panel'}</span>
         </div>
       </div>
@@ -185,10 +185,10 @@ function desktop({ lang }) {
 ${baseStyles}
   body {
     background:
-      radial-gradient(900px 700px at 16% 18%, rgba(124, 58, 237, 0.30), transparent 62%),
-      radial-gradient(800px 620px at 88% 80%, rgba(14, 165, 233, 0.22), transparent 60%),
-      radial-gradient(600px 600px at 70% 10%, rgba(236, 72, 153, 0.12), transparent 65%),
-      linear-gradient(140deg, #141126 0%, #0d1526 50%, #0b1220 100%);
+      radial-gradient(900px 700px at 16% 18%, rgba(134, 109, 238, 0.24), transparent 62%),
+      radial-gradient(800px 620px at 88% 80%, rgba(63, 153, 232, 0.1), transparent 60%),
+      radial-gradient(600px 600px at 70% 10%, rgba(134, 109, 238, 0.08), transparent 65%),
+      linear-gradient(140deg, #0a0a0a 0%, #000 50%, #000 100%);
   }
   .frame { position: relative; width: 1440px; height: 900px; }
   .wall-glow {
@@ -254,24 +254,14 @@ ${baseStyles}
     background: rgba(5, 8, 14, 0.66);
   }
   .terminal .code { padding: 18px 20px; font-family: "Ubuntu Mono", monospace; font-size: 12px; }
-  .terminal .code div { height: 8px; border-radius: 4px; margin-bottom: 12px; background: rgba(74, 222, 128, 0.20); }
-  .terminal .code div:nth-child(2n) { width: 72%; background: rgba(148, 163, 184, 0.16); }
-  .terminal .code div:nth-child(3n) { width: 48%; background: rgba(129, 140, 248, 0.22); }
+  .terminal .code div { height: 8px; border-radius: 4px; margin-bottom: 12px; background: rgba(134, 109, 238, 0.16); }
+  .terminal .code div:nth-child(2n) { width: 72%; background: rgba(255, 255, 255, 0.12); }
+  .terminal .code div:nth-child(3n) { width: 48%; background: rgba(63, 153, 232, 0.18); }
   .pill-wrap {
     position: absolute; right: 106px; top: 44px;
     filter: drop-shadow(0 18px 32px rgba(2, 4, 12, 0.55));
   }
   .pill-wrap img { height: 90px; width: auto; display: block; }
-  .hint {
-    position: absolute; right: 112px; top: 138px;
-    display: flex; align-items: center; gap: 7px;
-    font-size: 11.5px; letter-spacing: 0.04em; color: rgba(255,255,255,0.55);
-  }
-  .hint .chev {
-    width: 7px; height: 7px; border-right: 1.5px solid rgba(255,255,255,0.5);
-    border-bottom: 1.5px solid rgba(255,255,255,0.5);
-    transform: rotate(45deg) translateY(-2px);
-  }
   .panel-wrap {
     position: absolute; right: 84px; top: 178px;
     filter: drop-shadow(0 46px 80px rgba(2, 4, 12, 0.62));
@@ -289,8 +279,8 @@ ${baseStyles}
     backdrop-filter: blur(8px);
   }
   .bullets i {
-    width: 6px; height: 6px; border-radius: 50%; background: #34d399;
-    box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+    width: 6px; height: 6px; border-radius: 50%; background: #40eb85;
+    box-shadow: 0 0 10px rgba(64, 235, 133, 0.8);
   }
 </style></head>
 <body>
@@ -316,7 +306,6 @@ ${baseStyles}
       <div class="code"><div></div><div></div><div></div><div></div><div></div><div></div></div>
     </div>
     <div class="pill-wrap"><img src="../${pill}" alt=""></div>
-    <div class="hint">${zh ? '点击展开' : 'Click to expand'}<span class="chev"></span></div>
     <div class="panel-wrap"><img src="../${panel}" alt=""></div>
     <div class="bullets">
       <span><i></i>${zh ? '始终置顶' : 'Always on top'}</span>
@@ -355,7 +344,7 @@ function features({ lang }) {
           side: 'right',
           y: 755,
           title: '按你的习惯配置',
-          text: '切换语言、调整悬浮球大小、提醒与自动收起。',
+          text: '调整悬浮球大小、提醒与自动收起。',
         },
       ]
     : [
@@ -381,7 +370,7 @@ function features({ lang }) {
           side: 'right',
           y: 755,
           title: 'Make it yours',
-          text: 'Switch language, resize the pill, tune alerts and auto-collapse.',
+          text: 'Resize the ball, tune alerts and auto-collapse.',
         },
       ];
 
@@ -404,15 +393,15 @@ function features({ lang }) {
 ${baseStyles}
   body {
     background:
-      radial-gradient(900px 600px at 92% 4%, rgba(99, 102, 241, 0.10), transparent 62%),
-      radial-gradient(700px 520px at 4% 100%, rgba(34, 197, 94, 0.07), transparent 60%),
-      #f6f8fd;
+      radial-gradient(900px 600px at 92% 4%, rgba(134, 109, 238, 0.13), transparent 62%),
+      radial-gradient(700px 520px at 4% 100%, rgba(63, 153, 232, 0.06), transparent 60%),
+      #000;
   }
   body::before {
     content: ""; position: absolute; inset: 0;
-    background-image: radial-gradient(rgba(23, 32, 63, 0.09) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(220, 235, 248, 0.10) 1px, transparent 1px);
     background-size: 24px 24px;
-    opacity: 0.5;
+    opacity: 0.35;
     mask-image: radial-gradient(1000px 700px at 50% 42%, #000 20%, transparent 82%);
   }
   .frame { position: relative; width: 1280px; height: 860px; }
@@ -421,24 +410,27 @@ ${baseStyles}
     display: inline-flex; align-items: center; gap: 8px;
     padding: 6px 11px; border-radius: 999px;
     font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
-    color: #4f46e5; background: rgba(99, 102, 241, 0.09);
-    border: 1px solid rgba(99, 102, 241, 0.18);
+    color: #866dee; background: rgba(134, 109, 238, 0.12);
+    border: 1px solid rgba(134, 109, 238, 0.3);
   }
   h1 {
     margin: 15px 0 10px; font-size: 43px; line-height: 1.12;
-    letter-spacing: -0.03em; font-weight: 700; color: #0f172a;
+    letter-spacing: -0.03em; font-weight: 700; color: #f5f9fd;
   }
-  header p { margin: 0; font-size: 16.5px; line-height: 1.6; color: #64748b; }
+  header p { margin: 0; font-size: 16.5px; line-height: 1.6; color: #9899a3; }
   .panel {
     position: absolute; left: 480px; top: 230px; height: 590px; width: auto;
-    filter: drop-shadow(0 34px 60px rgba(15, 23, 42, 0.18));
+    filter: drop-shadow(0 34px 60px rgba(0, 0, 0, 0.65));
   }
   .callout {
     position: absolute; width: 340px; min-height: 86px;
     display: flex; align-items: flex-start; gap: 12px;
     padding: 15px 16px; border-radius: 16px;
-    background: #ffffff; border: 1px solid #e4e9f3;
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      0 18px 40px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
     transform: translateY(-50%);
   }
   .callout.left { left: 80px; }
@@ -446,21 +438,23 @@ ${baseStyles}
   .num {
     flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px;
     display: inline-flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 700; color: #4f46e5;
-    background: #eef0ff; border: 1px solid #dfe3ff;
+    font-size: 12px; font-weight: 700; color: #866dee;
+    background: rgba(134, 109, 238, 0.12); border: 1px solid rgba(134, 109, 238, 0.3);
   }
-  .callout b { display: block; font-size: 14.5px; line-height: 1.3; color: #0f172a; }
-  .callout p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.55; color: #64748b; }
+  .callout b { display: block; font-size: 14.5px; line-height: 1.3; color: #f4f5f8; }
+  .callout p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.55; color: #9899a3; }
   .line {
     position: absolute; top: 50%; height: 1.5px;
-    background: linear-gradient(90deg, #a5b4fc, #c7d2fe);
+    background: linear-gradient(90deg, rgba(134, 109, 238, 0.55), rgba(134, 109, 238, 0.08));
   }
   .callout.left .line { left: 100%; width: 62px; }
   .callout.right .line { right: 100%; width: 88px; }
   .line::after {
     content: ""; position: absolute; top: 50%; width: 7px; height: 7px;
-    border-radius: 50%; background: #6366f1; transform: translateY(-50%);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    border-radius: 50%; background: #866dee; transform: translateY(-50%);
+    box-shadow:
+      0 0 0 3px rgba(134, 109, 238, 0.16),
+      0 0 10px rgba(134, 109, 238, 0.55);
   }
   .callout.left .line::after { right: -2px; }
   .callout.right .line::after { left: -2px; }
@@ -470,7 +464,7 @@ ${baseStyles}
     <header>
       <span class="eyebrow">${zh ? '功能' : 'Features'}</span>
       <h1>${zh ? '一次点击，看清整机内存。' : 'A complete memory picture,<br>one click away.'}</h1>
-      <p>${zh ? '悬浮球汇总的信息，展开就是完整细节。' : 'Everything the corner pill summarizes, expanded into live detail.'}</p>
+      <p>${zh ? '悬浮球汇总的信息，展开就是完整细节。' : 'Everything the corner ball summarizes, expanded into live detail.'}</p>
     </header>
     <img class="panel" src="../${panel}" alt="">
     ${cardHtml}

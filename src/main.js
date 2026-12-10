@@ -2,11 +2,11 @@
 
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, globalShortcut } = require('electron');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { sample } = require('./metrics');
-const { resolveLocale, translate, LOCALES } = require('./locales');
-const { resolveProcessIcon } = require('./icons');
+const { normalizeLocale, translate, LOCALES } = require('./locales');
+const { resolveAppIcon } = require('./icons');
+const autostart = require('./autostart');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -31,7 +31,8 @@ const ROOT = path.join(__dirname, '..');
 const ANCHOR = { right: 16, top: 12 };
 // 窗体内留给阴影的非对称留白：大模糊 + 负扩散，需要更宽的扩散空间
 const INSETS = {
-  collapsed: { top: 12, right: 16, bottom: 40, left: 28 },
+  // 收起态是横向胶囊：四边等宽留白，阴影才有地方画
+  collapsed: { top: 16, right: 16, bottom: 16, left: 16 },
   expanded: { top: 12, right: 16, bottom: 56, left: 34 },
 };
 const HISTORY_LEN = 60;
@@ -41,7 +42,7 @@ const CARD_SIZE = {
   expanded: { w: 378, h: 748 },
 };
 
-const PILL_BASE = { w: 104, h: 38 };
+const PILL_BASE = { w: 132, h: 58 };
 const PILL_SCALE_DEFAULT = 1.2;
 const PILL_SCALE_MIN = 1;
 const PILL_SCALE_MAX = 1.6;
@@ -104,38 +105,40 @@ const processIcons = new Map();
 const config = {
   autoCollapse: true,
   alertEnabled: true,
+  showSystemServices: false,
   refreshSeconds: 1,
   // 悬浮球缩放比例（1 ~ 1.6），默认比原始尺寸略大
   pillScale: PILL_SCALE_DEFAULT,
   // 悬浮球卡片右上角的屏幕坐标；-1 表示使用默认右上角
   anchorRight: -1,
   anchorTop: -1,
-  // 'auto' 跟随系统语言，或使用 LOCALES 中的语言代码
-  language: 'auto',
+  // 一键清理时需要保留的应用 key
+  protectedApps: [],
 };
+
+const MAX_PROTECTED_APPS = 200;
+
+function sanitizeProtectedApps(value) {
+  const out = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    if (typeof item !== 'string') continue;
+    const key = item.trim().slice(0, 120);
+    if (!key || out.includes(key)) continue;
+    out.push(key);
+    if (out.length >= MAX_PROTECTED_APPS) break;
+  }
+  return out;
+}
 
 function T(key, vars) {
   return translate(locale, key, vars);
 }
 
 function i18nPayload() {
-  const systemLocale = app.getLocale();
   return {
     locale,
-    systemLocale,
-    preference: config.language,
-    supported: Object.keys(LOCALES),
     dict: LOCALES[locale],
   };
-}
-
-function applyLanguage() {
-  locale = resolveLocale(config.language, app.getLocale());
-  if (win && !win.isDestroyed()) win.setTitle(T('app.name'));
-  if (tray) tray.setToolTip(formatTrayTip(lastStats));
-  refreshTrayMenu();
-  send('i18n', i18nPayload());
-  if (lastStats) tick();
 }
 
 function configPath() {
@@ -151,6 +154,7 @@ function loadConfig() {
   } catch {
     // 首次运行没有配置文件
   }
+  config.protectedApps = sanitizeProtectedApps(config.protectedApps);
   config.pillScale = pillScale();
 }
 
@@ -423,7 +427,7 @@ function publishIcons(processes) {
   let hasNew = false;
   for (const proc of processes || []) {
     if (!proc || !proc.key || processIcons.has(proc.key)) continue;
-    const dataUrl = resolveProcessIcon(proc);
+    const dataUrl = resolveAppIcon(proc);
     processIcons.set(proc.key, dataUrl);
     if (dataUrl) {
       fresh[proc.key] = dataUrl;
@@ -436,6 +440,13 @@ function publishIcons(processes) {
 function tick() {
   if (!win || win.isDestroyed()) return;
   const stats = sample({ withProcesses: mode === 'expanded', locale });
+  // 标注每个应用实际可结束的进程数，界面据此禁用“结束”按钮
+  if (stats.processes.length) {
+    const own = ownProcessTree();
+    for (const group of stats.processes) {
+      group.killable = killablePids(group, own).length;
+    }
+  }
   stats.mode = mode;
   stats.config = { ...config };
 
@@ -473,40 +484,23 @@ function startTicker() {
   tick();
 }
 
-function autostartFile() {
-  return path.join(os.homedir(), '.config', 'autostart', 'mem-monitor.desktop');
-}
-
 function autostartEnabled() {
-  return fs.existsSync(autostartFile());
+  return autostart.isEnabled();
 }
 
 function setAutostart(enabled) {
-  const file = autostartFile();
   if (!enabled) {
-    try {
-      fs.unlinkSync(file);
-    } catch {
-      // 文件本来就不存在
-    }
+    autostart.disable();
     refreshTrayMenu();
     return;
   }
-  const entry = [
-    '[Desktop Entry]',
-    'Type=Application',
-    `Name=${T('app.name')}`,
-    `Comment=${T('autostart.comment')}`,
-    `Exec=env ELECTRON_OZONE_PLATFORM_HINT=x11 "${process.execPath}" "${app.getAppPath()}" --ozone-platform=x11`,
-    'Terminal=false',
-    'StartupNotify=false',
-    'X-GNOME-Autostart-enabled=true',
-    'X-GNOME-Autostart-Delay=3',
-    '',
-  ].join('\n');
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, entry);
+    autostart.enable({
+      name: T('app.name'),
+      comment: T('autostart.comment'),
+      execPath: process.execPath,
+      appPath: app.getAppPath(),
+    });
   } catch (error) {
     console.error('Failed to write autostart entry:', error);
   }
@@ -521,6 +515,7 @@ function refreshTrayMenu() {
         label: mode === 'expanded' ? T('tray.collapse') : T('tray.open'),
         click: () => toggleMode(),
       },
+      { label: T('tray.reset'), click: () => resetAnchor() },
       { type: 'separator' },
       { label: T('tray.quit'), click: () => app.quit() },
     ])
@@ -528,8 +523,14 @@ function refreshTrayMenu() {
 }
 
 function updateConfig(key, value) {
-  if (!(key in config) || typeof config[key] !== typeof value) return config;
-  config[key] = value;
+  if (!(key in config)) return config;
+  if (key === 'protectedApps') {
+    if (!Array.isArray(value)) return config;
+    config.protectedApps = sanitizeProtectedApps(value);
+  } else {
+    if (typeof config[key] !== typeof value) return config;
+    config[key] = value;
+  }
   if (key === 'pillScale') config.pillScale = pillScale();
   saveConfig();
   send('config', { ...config });
@@ -539,8 +540,221 @@ function updateConfig(key, value) {
     win.setBounds(boundsFor(mode), false);
   }
   refreshTrayMenu();
-  if (key === 'language') applyLanguage();
   return config;
+}
+
+// ---- 进程结束 / 一键清理 ----
+
+const USER_UID = typeof process.getuid === 'function' ? process.getuid() : null;
+let terminating = false;
+
+// 这些进程属于桌面会话本身，任何情况下都不允许由清理功能结束
+const CRITICAL_COMMS = new Set([
+  'systemd',
+  'systemd-journald',
+  'systemd-logind',
+  'systemd-oomd',
+  'gnome-shell',
+  'mutter-x11-fram',
+  'gnome-session',
+  'gnome-session-binary',
+  'dbus-daemon',
+  'dbus-broker',
+  'dbus-broker-launch',
+  'xwayland',
+  'xorg',
+  'kwin_wayland',
+  'kwin_x11',
+  'plasmashell',
+  'pipewire',
+  'pipewire-pulse',
+  'wireplumber',
+  'xdg-desktop-portal',
+  'dconf-service',
+  'gvfsd',
+  'at-spi-bus-launcher',
+  'at-spi2-registryd',
+  'ibus-daemon',
+  'fcitx5',
+  'pulseaudio',
+]);
+
+const CRITICAL_PREFIXES = [
+  'systemd',
+  'gnome-shell',
+  'mutter',
+  'gnome-remote-de',
+  'xdg-desktop-portal',
+  'xdg-desktop-por',
+  'gvfsd',
+  'at-spi',
+  'dbus-',
+  'pipewire',
+  'wireplumber',
+  'kwin',
+  'plasma',
+  'ibus',
+  'fcitx',
+  'dconf',
+];
+
+function readComm(pid) {
+  try {
+    return fs.readFileSync(`/proc/${pid}/comm`, 'utf8').trim().toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function pidUid(pid) {
+  try {
+    return fs.statSync(`/proc/${pid}`).uid;
+  } catch {
+    return -1;
+  }
+}
+
+function procPpid(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const end = stat.lastIndexOf(')');
+    const fields = stat.slice(end + 2).split(' ');
+    return Number(fields[1]) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+// 自己的主进程、祖先进程（如 bin/mem-monitor 的启动器）以及同一 Electron 可执行文件的
+// 所有子进程都不能被杀，否则窗口会跟着退出。
+function ownProcessTree() {
+  const own = new Set([process.pid]);
+  let pid = process.pid;
+  for (let depth = 0; depth < 16; depth++) {
+    const parent = procPpid(pid);
+    if (!parent || parent <= 1 || own.has(parent)) break;
+    own.add(parent);
+    pid = parent;
+  }
+  return own;
+}
+
+function isOwnPid(pid, own) {
+  if (own.has(pid)) return true;
+  try {
+    const exe = fs.readlinkSync(`/proc/${pid}/exe`);
+    return exe === process.execPath || exe === `${process.execPath} (deleted)`;
+  } catch {
+    return false;
+  }
+}
+
+function isCriticalComm(comm) {
+  if (!comm) return true;
+  if (CRITICAL_COMMS.has(comm)) return true;
+  return CRITICAL_PREFIXES.some((prefix) => comm.startsWith(prefix));
+}
+
+// 桌面会话单元下的进程（gnome-shell 的 gjs / bwrap / 图片加载器等）即使 comm
+// 不在关键进程名单里也不能结束，否则会连桌面一起拆掉
+const SESSION_UNIT_RE = /(?:org\.gnome\.Shell@|gnome-session@|gnome-shell\.service)/;
+
+function inDesktopSessionUnit(pid) {
+  try {
+    return SESSION_UNIT_RE.test(fs.readFileSync(`/proc/${pid}/cgroup`, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+function killablePids(group, own) {
+  const targets = [];
+  if (!Array.isArray(group.pids)) return targets;
+  for (const entry of group.pids) {
+    const pid = Number(entry && typeof entry === 'object' ? entry.pid : entry);
+    const rss = Number(entry && typeof entry === 'object' ? entry.rss : 0) || 0;
+    if (!Number.isInteger(pid) || pid <= 1) continue;
+    if (USER_UID !== null && pidUid(pid) !== USER_UID) continue;
+    if (isOwnPid(pid, own)) continue;
+    if (isCriticalComm(readComm(pid))) continue;
+    if (inDesktopSessionUnit(pid)) continue;
+    targets.push({ pid, rss });
+  }
+  return targets;
+}
+
+function pidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error && error.code === 'EPERM';
+  }
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function terminateGroups(groups) {
+  if (terminating) return { ok: false, reason: 'busy' };
+  terminating = true;
+  try {
+    const own = ownProcessTree();
+    const signaled = [];
+    for (const group of groups) {
+      if (!group || typeof group.key !== 'string') continue;
+      for (const target of killablePids(group, own)) {
+        try {
+          process.kill(target.pid, 'SIGTERM');
+          signaled.push({ ...target, group: group.key });
+        } catch {
+          // 进程可能在采样后已经退出
+        }
+      }
+    }
+    if (!signaled.length) return { ok: false, reason: 'none' };
+
+    // 给应用一点时间优雅退出，再统计实际结束的进程和释放的内存
+    await wait(1200);
+    const ended = signaled.filter((target) => !pidAlive(target.pid));
+    const groupsEnded = new Set(ended.map((target) => target.group));
+    return {
+      ok: true,
+      signaled: signaled.length,
+      ended: ended.length,
+      pending: signaled.length - ended.length,
+      groups: groupsEnded.size,
+      bytes: ended.reduce((sum, target) => sum + target.rss, 0),
+    };
+  } finally {
+    terminating = false;
+  }
+}
+
+function refreshAfterTerminate() {
+  setTimeout(tick, 250);
+  setTimeout(tick, 1600);
+}
+
+async function killProcessGroup(key) {
+  if (typeof key !== 'string' || !key) return { ok: false, reason: 'invalid' };
+  if (config.protectedApps.includes(key)) return { ok: false, reason: 'locked' };
+  if (!lastStats || !Array.isArray(lastStats.processes)) return { ok: false, reason: 'none' };
+  const group = lastStats.processes.find((proc) => proc.key === key);
+  if (!group) return { ok: false, reason: 'none' };
+  if (group.killable === 0) return { ok: false, reason: 'denied' };
+  const result = await terminateGroups([group]);
+  if (result.ok) refreshAfterTerminate();
+  return result;
+}
+
+async function cleanProcesses() {
+  const groups = (lastStats && Array.isArray(lastStats.processes) ? lastStats.processes : []).filter(
+    (group) => group && !config.protectedApps.includes(group.key)
+  );
+  if (!groups.length) return { ok: false, reason: 'none' };
+  const result = await terminateGroups(groups);
+  if (result.ok) refreshAfterTerminate();
+  return result;
 }
 
 function createTray() {
@@ -672,10 +886,6 @@ ipcMain.on('set-mode', (_event, nextMode, focus) => {
   setMode(nextMode, { focus: focus !== false });
 });
 
-ipcMain.on('reset-position', () => resetAnchor());
-
-ipcMain.on('refresh', () => tick());
-
 ipcMain.on('drag-start', () => startDrag());
 ipcMain.on('drag-move', (_event, dx, dy) => moveDragTo(Number(dx) || 0, Number(dy) || 0));
 ipcMain.on('drag-end', (_event, dragged) => stopDrag(Boolean(dragged)));
@@ -689,6 +899,8 @@ ipcMain.handle('set-autostart', (_event, enabled) => {
   setAutostart(Boolean(enabled));
   return autostartEnabled();
 });
+ipcMain.handle('kill-process', (_event, key) => killProcessGroup(key));
+ipcMain.handle('clean-processes', () => cleanProcesses());
 
 app.on('second-instance', () => {
   setMode('expanded');
@@ -696,7 +908,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   loadConfig();
-  locale = resolveLocale(config.language, app.getLocale());
+  locale = normalizeLocale(app.getLocale());
   createWindow();
   createTray();
   globalShortcut.register('CommandOrControl+Shift+M', toggleMode);

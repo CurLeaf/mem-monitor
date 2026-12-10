@@ -2,65 +2,15 @@
 
 const fs = require('fs');
 const path = require('path');
-const { DEFAULT_LOCALE, translate } = require('./locales');
+const { resolveApp } = require('./apps');
+const { DEFAULT_LOCALE } = require('./locales');
 
 const PROC = '/proc';
-const TOP_N = 8;
+const TOP_N = 12;
 
-// Brand names are language-neutral; a few generic process names are translated.
-const LABELS = {
-  cursor: 'Cursor',
-  'cursor-byok-desktop': 'Cursor BYOK',
-  'cursor-byok-des': 'Cursor BYOK',
-  chrome: 'Google Chrome',
-  msedge: 'Microsoft Edge',
-  chromium: 'Chromium',
-  firefox: 'Firefox',
-  electron: 'Electron',
-  'gnome-shell': 'GNOME Shell',
-  xwayland: 'Xwayland',
-  xorg: 'Xorg',
-  dockerd: 'Docker Engine',
-  containerd: 'containerd',
-  postgres: 'PostgreSQL',
-  mysqld: 'MySQL',
-  'redis-server': 'Redis',
-  tsserver: 'TypeScript Server',
-  node: 'Node.js',
-  deno: 'Deno',
-  bun: 'Bun',
-  python: 'Python',
-  python3: 'Python',
-  java: 'Java',
-  rustdesk: 'RustDesk',
-  'mihomo-party': 'Mihomo',
-  next: 'Next.js',
-  'next-server': 'Next.js',
-  vite: 'Vite',
-  browserclaw: 'BrowserClaw',
-  'ego-browser': 'Ego Browser',
-  hyprland: 'Hyprland',
-  plasmashell: 'Plasma',
-  kwin_wayland: 'KWin',
-  pipewire: 'PipeWire',
-  'wireplumber': 'WirePlumber',
-  systemd: 'systemd',
-};
-
-const LABEL_KEYS = {
-  wechat: 'procName.wechat',
-  'docker-proxy': 'procName.dockerProxy',
-  'gnome-terminal-': 'procName.terminal',
-  'gnome-terminal': 'procName.terminal',
-  'ibus-daemon': 'procName.ime',
-  fcitx5: 'procName.ime',
-  'mem-monitor': 'app.name',
-};
-
-const INTERPRETERS = new Set([
-  'node', 'nodejs', 'npm', 'npx', 'pnpm', 'yarn', 'bun', 'deno', 'tsx', 'ts-node',
-  'python', 'python2', 'python3', 'python3.10', 'python3.11', 'python3.12', 'python3.13', 'python3.14',
-]);
+// 主进程自己的 Electron 可执行文件；所有同 exe 的进程都算“内存监控自己”
+// （在纯 Node 下运行时为空，避免把所有 node 进程误判成自己）
+const SELF_EXE = process.versions.electron ? process.execPath : '';
 
 function readText(file) {
   try {
@@ -165,39 +115,6 @@ function readCpuTemp() {
   return Math.round(celsius);
 }
 
-function normalizeComm(comm) {
-  return comm
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/:.*$/, '')
-    .trim()
-    .toLowerCase();
-}
-
-function aliasOf(norm) {
-  if (norm.startsWith('wechatappex')) return 'wechat';
-  if (norm.startsWith('chrome_crashpad')) return 'chrome';
-  if (norm.startsWith('msedge_crashpad')) return 'msedge';
-  if (norm.startsWith('chromium_crashpad')) return 'chromium';
-  if (norm.startsWith('gnome-terminal')) return 'gnome-terminal';
-  return norm;
-}
-
-function prettify(raw, locale = DEFAULT_LOCALE) {
-  const cleaned = raw.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!cleaned) return translate(locale, 'proc.unknown');
-  if (/[^\x00-\x7f]/.test(cleaned)) return cleaned.slice(0, 18);
-  return cleaned
-    .split(' ')
-    .map((word) => (/^[a-z]/.test(word) ? word[0].toUpperCase() + word.slice(1) : word))
-    .join(' ')
-    .slice(0, 22);
-}
-
-function labelFor(key, locale) {
-  if (LABEL_KEYS[key]) return translate(locale, LABEL_KEYS[key]);
-  return LABELS[key];
-}
-
 function parseCmdline(pid) {
   const raw = readText(path.join(PROC, pid, 'cmdline'));
   if (!raw) return [];
@@ -212,26 +129,16 @@ function readExe(pid) {
   }
 }
 
-function scriptFromCmdline(args) {
-  if (!args.length) return '';
-  const exe = path.basename(args[0]).toLowerCase();
-  if (!INTERPRETERS.has(exe)) return '';
-  for (let i = 1; i < args.length; i++) {
-    const arg = args[i];
-    if (!arg || arg.startsWith('-')) continue;
-    const base = path.basename(arg);
-    if (!base) continue;
-    return base.replace(/\.(js|mjs|cjs|ts|mts|cts|py)$/i, '');
-  }
-  return '';
-}
-
 function hashColor(key) {
   let hash = 0;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
   return Math.abs(hash) % 8;
 }
 
+/**
+ * 按“应用”聚合进程：同一个应用的主进程、渲染进程、辅助进程、容器内进程
+ * 会合并成一行，RSS 相加。返回 top N。
+ */
 function sampleProcesses(limit = TOP_N, locale = DEFAULT_LOCALE) {
   let pids;
   try {
@@ -254,47 +161,50 @@ function sampleProcesses(limit = TOP_N, locale = DEFAULT_LOCALE) {
     if (!rss) continue;
 
     const comm = nameMatch[1].trim();
-    const norm = normalizeComm(comm);
-    const args = parseCmdline(pid);
-    const script = scriptFromCmdline(args);
+    const exe = readExe(pid);
+    const argv = parseCmdline(pid);
+    const cgroup = readText(path.join(PROC, pid, 'cgroup'));
+    const app = resolveApp(pid, { comm, exe, argv, cgroup }, { locale, selfExe: SELF_EXE });
 
-    let key;
-    let label;
-    if (script && script.toLowerCase() !== 'index') {
-      key = `script:${script.toLowerCase()}`;
-      label = labelFor(script.toLowerCase(), locale) || prettify(script, locale);
-    } else {
-      key = aliasOf(norm) || 'unknown';
-      label = labelFor(key, locale) || prettify(comm, locale);
-    }
-
-    let group = groups.get(key);
+    let group = groups.get(app.key);
     if (!group) {
-      group = { key, name: label, rss: 0, count: 0, color: hashColor(key), exe: '', comm: '', bestRss: 0 };
-      groups.set(key, group);
-    }
-    if (rss > group.bestRss) {
-      group.bestRss = rss;
-      group.comm = comm;
-      group.exe = readExe(pid);
+      group = {
+        key: app.key,
+        name: app.name,
+        kind: app.kind,
+        iconRef: app.iconRef,
+        iconRefs: app.iconRefs,
+        iconBundled: app.iconBundled,
+        root: app.root,
+        rss: 0,
+        count: 0,
+        color: hashColor(app.key),
+        pids: [],
+      };
+      groups.set(app.key, group);
     }
     group.rss += rss;
     group.count += 1;
+    group.pids.push({ pid: Number(pid), rss });
     totalRss += rss;
     processCount += 1;
   }
 
-  const groups_ = [...groups.values()].sort((a, b) => b.rss - a.rss);
-  const maxRss = groups_.length ? groups_[0].rss : 1;
-  const processes = groups_.slice(0, limit).map((group) => ({
+  const sorted = [...groups.values()].sort((a, b) => b.rss - a.rss);
+  const maxRss = sorted.length ? sorted[0].rss : 1;
+  const processes = sorted.slice(0, limit).map((group) => ({
     key: group.key,
     name: group.name,
+    kind: group.kind,
     rss: group.rss,
     count: group.count,
     color: group.color,
     bar: Math.max(2, Math.round((group.rss / maxRss) * 100)),
-    exe: group.exe,
-    comm: group.comm,
+    iconRef: group.iconRef,
+    iconRefs: group.iconRefs,
+    iconBundled: group.iconBundled,
+    root: group.root,
+    pids: group.pids,
   }));
 
   return { processes, totalRss, processCount };

@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Memory Monitor · Design Tokens
+   Black-on-Charcoal / 09 暗黑薰衣草紫
+   v2.0.0 · 2026-12-10
+   --------------------------------------------------------------------------
+   这是设计规范的机器可读版本，也是新组件唯一允许引用的取值来源。
+
+   层级：
+     1) primitive  原始值：只在这里出现十六进制
+     2) semantic   语义值：按“用途”命名，组件只引用这一层
+     3) component  组件别名：为兼容现有样式保留，新代码优先用语义层
+
+   用法：
+     · 组件 CSS 禁止直接写十六进制、禁止引用 primitive 层
+     · 强调面小字/CTA 用 --color-text-on-accent（黑）；仅展示数字用 --color-text-on-accent-display（白）
+     · 详情见 docs/design/SPEC.md 与 COMPONENTS.md
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ========================================================================
+     1. Primitive / 原始值
+     ======================================================================== */
+
+  /* 中性材料：黑-炭-黑三明治 */
+  --mm-black: #000000;
+  --mm-charcoal: #1a1a1a;
+  --mm-graphite: #42414e;
+  --mm-white: #ffffff;
+
+  /* 文字阶梯：越靠后越弱，5 级封顶 */
+  --mm-ink: #f4f5f8;
+  --mm-ink-soft: #c9cbd3;
+  --mm-muted: #9899a3;
+  --mm-muted-2: #85868f; /* v1.1 目标值；替代旧值 #6e6f79（3.49:1，未达 AA） */
+  --mm-disabled: #6e6f79; /* 仅禁用态，豁免对比度要求 */
+
+  /* 强调与语义色 */
+  --mm-lavender: #866dee;
+  --mm-lavender-ink: #a896f3; /* 深色底上的小号薰衣草文字 */
+  --mm-amber: #ffa00c;
+  --mm-mint: #40eb85;
+  --mm-mint-soft: #c8f2d6;
+  --mm-data-secondary: rgba(201, 203, 211, 0.38); /* 系统页缓存曲线：中性虚线 */
+  --mm-alert: #e52a01; /* 唯一告警红：填充、图标、表盘、危险动作 */
+
+  /* 材料透明度：只用于边框、分隔、状态底、发光，不用于正文 */
+  --mm-hair: rgba(255, 255, 255, 0.08);
+  --mm-hair-strong: rgba(255, 255, 255, 0.14);
+  --mm-line-soft: rgba(255, 255, 255, 0.055);
+  --mm-overlay-1: rgba(255, 255, 255, 0.045);
+  --mm-overlay-2: rgba(255, 255, 255, 0.06);
+  --mm-overlay-3: rgba(255, 255, 255, 0.07);
+  --mm-tint-lavender: rgba(134, 109, 238, 0.16);
+  --mm-tint-amber: rgba(255, 160, 12, 0.14);
+  --mm-tint-mint: rgba(64, 235, 133, 0.14);
+  --mm-mint-soft-tint: rgba(200, 242, 214, 0.16); /* Live 徽章底 */
+  --mm-mint-soft-line: rgba(200, 242, 214, 0.26); /* Live 徽章边 */
+  --mm-tint-alert: rgba(229, 42, 1, 0.14);
+
+  /* 轨道：全部收成中性白，蓝绿只留给状态色 */
+  --mm-track-soft: rgba(255, 255, 255, 0.08);
+  --mm-track-strong: rgba(255, 255, 255, 0.10);
+  --mm-track-neutral: rgba(255, 255, 255, 0.06);
+
+  /* ========================================================================
+     2. Semantic / 语义值
+     ======================================================================== */
+
+  /* 表面（2026-12-10 材质收敛）：单层纯黑面板 + 最多 1 个强调面；
+     不再叠「托盘 + 卡面」两层中性面，层次只靠 1px 细边与间距 */
+  --color-surface-canvas: var(--mm-black);
+  --color-surface-panel: var(--mm-black);
+  --color-surface-accent: var(--mm-lavender);
+  --color-surface-float: var(--mm-black);
+  /* 收起态入口胶囊：沿用面板纯黑，不做第二块灰面；按浮层用 14% 边，状态色只落在点、轨道和文字 */
+  --color-surface-entry: var(--mm-black);
+  /* 兼容旧名：托盘/卡面已并入面板，指向同一纯黑，避免历史引用碎裂 */
+  --color-surface-tray: var(--color-surface-panel);
+  --color-surface-slab: var(--color-surface-panel);
+
+  /* 文字 */
+  --color-text-primary: var(--mm-ink);
+  --color-text-secondary: var(--mm-ink-soft);
+  --color-text-tertiary: var(--mm-muted);
+  --color-text-quaternary: var(--mm-muted-2);
+  --color-text-disabled: var(--mm-disabled);
+  --color-text-on-accent: var(--mm-black); /* 强调面小字/CTA 默认黑字 */
+  --color-text-on-accent-display: var(--mm-white); /* 仅 ≥18px/650 的展示数字 */
+  --color-text-on-danger: var(--mm-white); /* 危险按钮：红底白字 4.50:1 */
+
+  /* 行动与语义 */
+  --color-action: var(--mm-lavender);
+  --color-action-hover: var(--mm-lavender-ink); /* 主按钮悬停：同一薰衣草提亮 */
+  --color-action-ink: var(--mm-lavender-ink);
+  --color-activation: var(--mm-amber);
+  --color-attention: var(--mm-amber);
+  --color-positive: var(--mm-mint);
+  --color-positive-soft: var(--mm-mint-soft);
+  --color-data: var(--mm-lavender);
+  --color-data-primary: var(--mm-lavender); /* 主数据序列 */
+  --color-data-secondary: var(--mm-data-secondary); /* 次数据：中性虚线 */
+  --color-alert: var(--mm-alert);
+  --color-danger: var(--mm-alert);
+  --color-selected: var(--mm-lavender);
+  --color-focus: var(--mm-lavender);
+  --color-ring-track: var(--mm-track-soft); /* 表盘/环未填充段：中性白 8% */
+  --color-pill-track: var(--mm-track-neutral); /* 收起态胶囊轨道：中性白 6% */
+  --color-pill-inner: var(--mm-black);
+  --color-pill-border: var(--mm-hair-strong);
+  --color-pill-tip: var(--mm-white);
+  --color-live-bg: var(--mm-mint-soft-tint);
+  --color-live-border: var(--mm-mint-soft-line);
+  --color-track-soft: var(--mm-track-soft);
+  --color-track-strong: var(--mm-track-strong);
+  --color-track-neutral: var(--mm-track-neutral);
+
+  /* 边框与分隔 */
+  --color-border-hair: var(--mm-hair);
+  --color-border-strong: var(--mm-hair-strong);
+  --color-divider: var(--mm-line-soft);
+
+  /* 压力仪表：薄荷 → 琥珀 → 红，按健康/热力语义 */
+  --status-low: var(--mm-mint);
+  --status-medium: var(--mm-amber);
+  --status-high: var(--mm-alert);
+  --status-low-line: rgba(64, 235, 133, 0.28);
+  --status-medium-line: rgba(255, 160, 12, 0.3);
+  --status-high-line: rgba(229, 42, 1, 0.3);
+
+  /* 兼容现有 styles.css 的别名（新代码不要新增这类名字） */
+  --bg-black: var(--mm-black);
+  --bg-panel: var(--mm-black);
+  --color-lavender: var(--mm-lavender);
+  --color-lavender-ink: var(--mm-lavender-ink);
+  --color-amber: var(--mm-amber);
+  --color-mint: var(--mm-mint);
+  --color-data-secondary: var(--mm-data-secondary);
+  --color-red: var(--mm-alert);
+
+  /* ========================================================================
+     3. Typography / 字体
+     ======================================================================== */
+
+  --font-sans:
+    "SF Pro Display", "Inter", "Segoe UI Variable", "Ubuntu Sans", Cantarell,
+    "Noto Sans", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Ubuntu Mono", "JetBrains Mono", "SFMono-Regular", "DejaVu Sans Mono", monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-display: 650; /* 数字与标题专用；无变量字重时回退 600/700 */
+  --weight-bold: 700;
+
+  /* 产品层：378px 面板内的完整阶梯 */
+  --text-2xs: 8.5px; /* 微标签（≤4 字 / 全大写拉丁） */
+  --text-xs: 9px; /* 页脚、图表脚注 */
+  --text-sm: 9.5px; /* 副标题、说明 */
+  --text-base: 10.5px; /* 明细、设置行 */
+  --text-md: 11.5px; /* 正文、按钮、进程名 */
+  --text-lg: 13.5px; /* 面板标题 */
+  --text-xl: 18px; /* 统计数值 */
+  --text-2xl: 19px; /* 强调数字 */
+  --text-tab: 12px;
+  --text-pill: 13px; /* 悬浮球百分比基准，随 --ps 缩放 */
+  --text-canvas: 8px; /* Canvas 内文字 */
+
+  /* 传播层：README 横幅、功能图 */
+  --text-marketing-display: 62px;
+  --text-marketing-h2: 44px;
+  --text-marketing-lead: 24px;
+  --text-marketing-body: 15.5px;
+  --text-marketing-eyebrow: 11.5px;
+  --text-marketing-chip: 12px;
+  --text-marketing-code: 12.5px;
+
+  --leading-none: 1;
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.72;
+
+  --tracking-tight: -0.035em;
+  --tracking-snug: -0.03em;
+  --tracking-compact: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.02em;
+  --tracking-wider: 0.07em;
+  --tracking-caps: 0.1em;
+  --tracking-eyebrow: 0.18em;
+
+  /* ========================================================================
+     4. Space / 间距
+     ======================================================================== */
+
+  --space-0: 0;
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-80: 80px;
+
+  /* ========================================================================
+     5. Shape / 形态
+     ======================================================================== */
+
+  --radius-tray: 28px;
+  --radius-slab: 18px;
+  --radius-control: 12px;
+  --radius-tile: 10px;
+  --radius-icon: 8px;
+  --radius-ghost: 7px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  /* 兼容现有 styles.css */
+  --radius-panel: var(--radius-tray);
+  --radius-card: var(--radius-slab);
+
+  /* ========================================================================
+     6. Elevation / 光影
+     ======================================================================== */
+
+  --shadow-tray:
+    0 40px 80px -40px rgba(0, 0, 0, 0.95),
+    0 12px 28px -20px rgba(0, 0, 0, 0.85);
+  --shadow-float:
+    0 24px 48px -20px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-drag:
+    0 44px 84px -38px rgba(0, 0, 0, 0.98),
+    0 16px 32px -18px rgba(0, 0, 0, 0.9);
+  --shadow-pill: 0 10px 20px -8px rgba(0, 0, 0, 0.82);
+  --shadow-pill-hover: 0 12px 24px -8px rgba(0, 0, 0, 0.88);
+  --shadow-pill-drag: 0 14px 28px -8px rgba(0, 0, 0, 0.92);
+
+  /* ========================================================================
+     7. Motion / 动效
+     ======================================================================== */
+
+  --duration-instant: 100ms;
+  --duration-fast: 160ms;
+  --duration-base: 180ms;
+  --duration-panel-in: 220ms;
+  --duration-panel-out: 140ms;
+  --duration-ink: 240ms;
+  --duration-data: 450ms;
+  --duration-chart: 500ms;
+  --duration-pulse: 1800ms;
+  --duration-live: 2400ms;
+
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.25, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-ink: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  /* ========================================================================
+     8. Layout / 布局
+     ======================================================================== */
+
+  --panel-width: 378px;
+  --panel-height: 748px;
+  --panel-pad-x: 16px;
+  --panel-content-width: 346px; /* 378 - 16 × 2 */
+
+  --pill-base-size: 52px;
+  --pill-default-scale: 1.2;
+  --pill-min-scale: 1;
+  --pill-max-scale: 1.6;
+  --pill-ring-inset: 10%;
+  --pill-ring-border: 3px;
+  --pill-tip-inset: 4.5%;
+  --pill-threshold: 85; /* 85% 告警阈值刻度，与 app.js 的 85 同步 */
+  --pill-threshold-color: var(--mm-alert);
+
+  --window-inset-top: 12px;
+  --window-inset-right: 16px;
+  --window-inset-bottom: 56px;
+  --window-inset-left: 34px;
+  --window-inset-pill: 16px;
+
+  --anchor-right: 16px;
+  --anchor-top: 12px;
+
+  --z-confirm: 30;
+
+  /* ========================================================================
+     9. Marketing / 传播层（只用于 README、横幅、文档）
+     ======================================================================== */
+
+  --marketing-bg:
+    radial-gradient(900px 620px at 80% 40%, rgba(134, 109, 238, 0.18), transparent 62%),
+    radial-gradient(700px 520px at 6% 104%, rgba(92, 74, 164, 0.14), transparent 60%),
+    linear-gradient(155deg, #000 0%, #0a0a0a 52%, #000 100%);
+  --marketing-gradient-text: linear-gradient(100deg, var(--mm-lavender) 0%, var(--mm-amber) 100%);
+  --marketing-dot: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  --marketing-dot-size: 26px;
+  --marketing-glow: radial-gradient(circle, rgba(134, 109, 238, 0.16), transparent 68%);
+}
