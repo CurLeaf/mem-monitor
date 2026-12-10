@@ -75,7 +75,9 @@ The widget stays above other windows and restores its position on the next launc
 - **Localization** — follows the system language automatically. English,
   Simplified Chinese and Traditional Chinese are bundled; other locales fall
   back to English.
-- **Smooth transitions** — window scaling, panel fade and a subtle ball bounce.
+- **Smooth transitions** — the window scales frame by frame on a sine ease; the panel
+  grows out of the pill and its content fades up once the shell is nearly grown, while
+  collapsing fades out before shrinking back, so text never squeezes mid-animation.
 - **Tray menu** — open / collapse the panel and quit.
 
 ## Requirements
@@ -102,8 +104,8 @@ Download `mem-monitor-<version>.tar.gz` from the
 [latest release](https://github.com/Huabin1010/mem-monitor/releases/latest), then:
 
 ```bash
-tar -xzf mem-monitor-2.2.0.tar.gz
-cd mem-monitor-2.2.0
+tar -xzf mem-monitor-2.2.1.tar.gz
+cd mem-monitor-2.2.1
 ./install.sh
 ```
 

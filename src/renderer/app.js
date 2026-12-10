@@ -189,16 +189,67 @@ function applyMode(mode) {
   }
 }
 
-let justCollapsedTimer = 0;
+let animLoop = 0;
+let contentTimer = 0;
+
+function cancelAnimLoop() {
+  if (animLoop) {
+    cancelAnimationFrame(animLoop);
+    animLoop = 0;
+  }
+}
+
+// 外壳先跟着窗口长大，内容晚一步再出现：中途就不会有被压扁的文字
+function hideContent() {
+  clearTimeout(contentTimer);
+  els.body.classList.add('content-hidden');
+}
+
+function revealContent(delayMs = 0) {
+  clearTimeout(contentTimer);
+  if (delayMs > 0) {
+    contentTimer = setTimeout(() => els.body.classList.remove('content-hidden'), delayMs);
+    return;
+  }
+  els.body.classList.remove('content-hidden');
+}
+
+// 每一帧把进度交给主进程改窗口尺寸，步长与屏幕刷新一致
+function trackBounds(seq, duration) {
+  cancelAnimLoop();
+  if (!Number.isFinite(seq) || !(duration > 0)) return;
+  const startedAt = performance.now();
+  const step = (now) => {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    api.animProgress(seq, progress);
+    animLoop = progress < 1 ? requestAnimationFrame(step) : 0;
+  };
+  animLoop = requestAnimationFrame(step);
+}
+
 function applyAnim(payload) {
   const type = payload && payload.type;
-  els.body.classList.toggle('anim-collapse', type === 'collapse');
-  if (type !== 'idle' || !els.body.classList.contains('mode-collapsed')) return;
-  clearTimeout(justCollapsedTimer);
-  els.body.classList.remove('just-collapsed');
-  void els.body.offsetWidth;
-  els.body.classList.add('just-collapsed');
-  justCollapsedTimer = setTimeout(() => els.body.classList.remove('just-collapsed'), 240);
+  if (type === 'expand' || type === 'collapse') {
+    const duration = Number(payload.duration) || 0;
+    const collapse = type === 'collapse';
+    els.body.classList.toggle('anim-collapse', collapse);
+    if (duration > 0) els.body.style.setProperty('--anim-ms', `${duration}ms`);
+    hideContent();
+    if (!collapse) revealContent(duration * 0.62);
+    trackBounds(Number(payload.seq), duration);
+    return;
+  }
+  if (type !== 'idle') return;
+  cancelAnimLoop();
+  els.body.classList.remove('anim-collapse');
+  revealContent();
+  // 动画期间窗口尺寸一直在变，画布按当时的小尺寸画过；落定后按最终尺寸重画一次
+  if (els.body.classList.contains('mode-expanded')) {
+    requestAnimationFrame(() => {
+      drawChart(lastChartData);
+      drawNetChart(lastNetData);
+    });
+  }
 }
 
 function setTab(name) {
@@ -637,6 +688,23 @@ function render(next) {
       : t('net.measuring');
   lastNetData = { down: netDownHistory, up: netUpHistory };
   drawNetChart(lastNetData);
+  if (!panelWarmed) {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(prewarmPanel, { timeout: 3000 });
+    else setTimeout(prewarmPanel, 300);
+  }
+}
+
+let panelWarmed = false;
+
+// 面板第一次 display 时要现建整棵布局树（实测 ~70ms，会卡住展开动画的头几帧）。
+// 启动后借一个空档把它排好版再藏回去，之后第一次展开就是热布局。
+function prewarmPanel() {
+  if (panelWarmed) return;
+  panelWarmed = true;
+  if (els.body.classList.contains('mode-expanded')) return;
+  els.body.classList.add('prewarm-panel');
+  void els.body.offsetHeight;
+  els.body.classList.remove('prewarm-panel');
 }
 
 function traceSmooth(ctx, points) {

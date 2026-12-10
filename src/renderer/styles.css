@@ -85,6 +85,9 @@ body {
   width: 100%;
   height: 100%;
   padding: 0;
+  /* 外留白跟窗口一起过渡：展开时卡片从胶囊的尺寸无缝长大，
+     收起时再缩回胶囊，中途不会跳一下留白 */
+  transition: padding var(--anim-ms, 300ms) cubic-bezier(0.37, 0, 0.63, 1);
 }
 
 body.mode-collapsed .stage {
@@ -93,6 +96,11 @@ body.mode-collapsed .stage {
 
 body.mode-expanded .stage {
   padding: 12px 16px 56px 34px;
+}
+
+/* 收起全程都还是展开布局，这里提前把留白收回胶囊的尺寸 */
+body.anim-collapse .stage {
+  padding: 16px;
 }
 
 /* ---------- 单层纯黑面板：托盘即画布，内容不再入卡 ---------- */
@@ -306,48 +314,38 @@ body.alert-on .pill {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: panel-in 0.22s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
 
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* 展开时外壳先长大，内容在窗口接近成型后淡入上浮；
+   收起时内容先淡出，外壳再缩回胶囊。文字全程不会被压扁重排。 */
+.head,
+.tabs,
+.panes,
+.confirm:not([hidden]) {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body.anim-collapse .panel {
-  animation: panel-out 0.14s ease-in forwards;
-}
-
-@keyframes panel-out {
-  to {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
-}
-
-body.just-collapsed .pill {
-  animation: pill-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-@keyframes pill-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+body.content-hidden .head,
+body.content-hidden .tabs,
+body.content-hidden .panes,
+body.content-hidden .confirm:not([hidden]) {
+  opacity: 0;
+  transform: translateY(6px);
 }
 
 body.mode-collapsed .panel {
   display: none;
+}
+
+/* 启动时先排一帧再藏起来，把面板的布局树预热好（见 prewarmPanel） */
+body.prewarm-panel .panel {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 body.mode-expanded .pill {

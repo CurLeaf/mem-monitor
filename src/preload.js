@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('memAPI', {
   onIcons: (callback) => on('icons', callback),
   onAnim: (callback) => on('anim', callback),
   onI18n: (callback) => on('i18n', callback),
+  animProgress: (seq, progress) => ipcRenderer.send('anim-progress', { seq, progress }),
   setMode: (mode, focus = true) => ipcRenderer.send('set-mode', mode, focus),
   collapse: () => ipcRenderer.send('set-mode', 'collapsed', false),
   dragStart: () => ipcRenderer.send('drag-start'),

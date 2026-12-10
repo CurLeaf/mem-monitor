@@ -262,8 +262,8 @@
   --duration-instant: 100ms;
   --duration-fast: 160ms;
   --duration-base: 180ms;
-  --duration-panel-in: 220ms;
-  --duration-panel-out: 140ms;
+  --duration-panel-in: 300ms;
+  --duration-panel-out: 230ms;
   --duration-ink: 240ms;
   --duration-data: 450ms;
   --duration-chart: 500ms;

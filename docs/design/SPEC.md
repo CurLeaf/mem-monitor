@@ -450,8 +450,8 @@
 | 即时反馈 | `--duration-instant` | 100ms | standard |
 | 悬停/颜色 | `--duration-fast` | 160ms | standard |
 | 状态切换 | `--duration-base` | 180ms | standard |
-| 面板进入 | `--duration-panel-in` | 220ms | enter |
-| 面板退出 | `--duration-panel-out` | 140ms | exit |
+| 面板进入 | `--duration-panel-in` | 300ms | enter（sine） |
+| 面板退出 | `--duration-panel-out` | 230ms | exit（sine） |
 | 页签墨条 | `--duration-ink` | 240ms | ink |
 | 数据轨道 | `--duration-data` | 450ms | standard |
 | 图表 | `--duration-chart` | 已定义未使用 | 数据到达即重绘，无补间 |
@@ -462,8 +462,8 @@
 
 | 交互 | 行为 |
 | --- | --- |
-| 展开 | 窗口 220ms；面板 `translateY(-8px) scale(.985)` → 0/1；内容不逐项 stagger |
-| 收起 | 窗口 180ms；面板 140ms 淡出下移 6px；球 180ms `scale(.92)` 弹入 |
+| 展开 | 窗口 300ms（sine，逐帧）；留白 16 → 12/16/56/34 同步过渡，卡片从胶囊尺寸长成面板；内容在窗口接近成型后淡入上浮，不逐项 stagger |
+| 收起 | 窗口 230ms；内容 150ms 淡出，卡片缩回胶囊尺寸后切回胶囊（不再弹入） |
 | 悬停球 | 上移 1px、1.03；黑色投影加深 |
 | 按下球 | 0.975，100ms |
 | 拖拽 | 4px 阈值；倾斜/回正 180ms；环色瞬切琥珀；投影同步加深 |

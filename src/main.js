@@ -37,7 +37,9 @@ const INSETS = {
   expanded: { top: 12, right: 16, bottom: 56, left: 34 },
 };
 const HISTORY_LEN = 60;
-const ANIM_MS = { expand: 220, collapse: 180 };
+// 窗口不是「弹开」，而是带着卡片一起长大：曲线两端都收得住，时长给足，
+// 具体每一帧由渲染层的 rAF 推动（见 startBoundsAnim）。
+const ANIM_MS = { expand: 300, collapse: 230 };
 
 const CARD_SIZE = {
   expanded: { w: 378, h: 748 },
@@ -98,6 +100,7 @@ let lastStats = null;
 let quitting = false;
 let drag = null;
 let boundsAnim = null;
+let boundsSeq = 0;
 let locale = 'en-US';
 
 const history = { usage: [], cache: [], netDown: [], netUp: [] };
@@ -241,54 +244,69 @@ function boundsFor(nextMode) {
 
 function cancelBoundsAnim() {
   if (boundsAnim) {
-    clearInterval(boundsAnim.timer);
+    clearTimeout(boundsAnim.guard);
     boundsAnim = null;
   }
 }
 
-function finishBoundsAnim() {
+function finishBoundsAnim(reason = 'external') {
   if (!boundsAnim) return;
   const { target, done } = boundsAnim;
+  debugLog('bounds anim done', boundsAnim.seq, reason);
   cancelBoundsAnim();
   if (win && !win.isDestroyed()) win.setBounds(target, false);
   if (done) done();
 }
 
-const easeOutCubic = (t) => 1 - (1 - t) ** 3;
-const easeInOutCubic = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+// 两侧都收得住的缓动：起步不窜、收尾不硬，观感更像「长大」而不是「弹开」
+const easeInOutSine = (t) => (1 - Math.cos(Math.PI * t)) / 2;
 
-function animateBounds(target, duration, easing, done) {
+// 窗口尺寸交给渲染层按 rAF 逐帧推进：一次合成只改一次 bounds，
+// 步长跟着屏幕刷新走，不会因为主进程定时器和 vsync 错拍而忽快忽慢。
+// 主进程只记下起点/终点，并留一个保险超时，防止渲染层没有帧时卡在半路。
+function startBoundsAnim(target, duration, done) {
   cancelBoundsAnim();
-  if (!win || win.isDestroyed()) return;
+  if (!win || win.isDestroyed()) return 0;
   if (duration <= 0) {
     win.setBounds(target, false);
-    if (done) done();
-    return;
+    // 让调用方先把 anim 事件发出去，再把 idle 补上，顺序才对
+    if (done) setImmediate(done);
+    return 0;
   }
-  const start = win.getBounds();
-  const startedAt = Date.now();
+  const seq = ++boundsSeq;
+  debugLog('bounds anim start', seq, duration);
   boundsAnim = {
+    seq,
+    start: win.getBounds(),
     target,
     done,
-    timer: setInterval(() => {
-      if (!win || win.isDestroyed()) {
-        cancelBoundsAnim();
-        return;
-      }
-      const progress = Math.min(1, (Date.now() - startedAt) / duration);
-      const eased = easing(progress);
-      win.setBounds(
-        {
-          x: Math.round(start.x + (target.x - start.x) * eased),
-          y: Math.round(start.y + (target.y - start.y) * eased),
-          width: Math.round(start.width + (target.width - start.width) * eased),
-          height: Math.round(start.height + (target.height - start.height) * eased),
-        },
-        false
-      );
-      if (progress >= 1) finishBoundsAnim();
-    }, 12),
+    guard: setTimeout(() => {
+      if (boundsAnim && boundsAnim.seq === seq) finishBoundsAnim('guard');
+    }, duration + 800),
   };
+  return seq;
+}
+
+function applyBoundsProgress(seq, progress) {
+  if (!boundsAnim || boundsAnim.seq !== seq) return;
+  if (!win || win.isDestroyed()) {
+    cancelBoundsAnim();
+    return;
+  }
+  const value = Number(progress);
+  const p = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+  const eased = easeInOutSine(p);
+  const { start, target } = boundsAnim;
+  win.setBounds(
+    {
+      x: Math.round(start.x + (target.x - start.x) * eased),
+      y: Math.round(start.y + (target.y - start.y) * eased),
+      width: Math.round(start.width + (target.width - start.width) * eased),
+      height: Math.round(start.height + (target.height - start.height) * eased),
+    },
+    false
+  );
+  if (p >= 1) finishBoundsAnim('progress');
 }
 
 function persistAnchor() {
@@ -378,23 +396,24 @@ function setMode(nextMode, { focus = true } = {}) {
   refreshTrayMenu();
 
   if (nextMode === 'expanded') {
+    // 先让渲染层藏好内容并开始逐帧回报，再切布局，避免中间帧露出被压扁的内容
+    const seq = startBoundsAnim(target, ANIM_MS.expand, () => send('anim', { type: 'idle' }));
+    send('anim', { type: 'expand', seq, duration: ANIM_MS.expand });
     send('mode', 'expanded');
-    send('anim', { type: 'expand' });
     if (focus) {
       win.show();
       win.focus();
     } else {
       win.showInactive();
     }
-    animateBounds(target, ANIM_MS.expand, easeOutCubic, () => send('anim', { type: 'idle' }));
     tick();
   } else {
     // 收起时先保留面板内容，等窗口缩到悬浮球大小再切换布局
-    send('anim', { type: 'collapse' });
-    animateBounds(target, ANIM_MS.collapse, easeInOutCubic, () => {
+    const seq = startBoundsAnim(target, ANIM_MS.collapse, () => {
       send('mode', 'collapsed');
       send('anim', { type: 'idle' });
     });
+    send('anim', { type: 'collapse', seq, duration: ANIM_MS.collapse });
   }
 }
 
@@ -493,6 +512,24 @@ function startTicker() {
   const period = Math.max(1, Number(config.refreshSeconds) || 1) * 1000;
   tickTimer = setInterval(tick, period);
   tick();
+  // 第一次扫进程要 100ms 左右（/proc 与图标都是冷的）。启动后先在后台付掉这笔钱，
+  // 之后再展开就不用让窗口动画等它。
+  setTimeout(warmProcessScan, 1500);
+}
+
+let processWarmed = false;
+
+// 只是把 /proc 和进程图标读热，结果不参与界面
+function warmProcessScan() {
+  if (processWarmed) return;
+  processWarmed = true;
+  try {
+    const startedAt = performance.now();
+    sample({ withProcesses: true, locale });
+    debugLog('process warm ms', (performance.now() - startedAt).toFixed(1));
+  } catch {
+    // 预热失败不影响功能
+  }
 }
 
 function autostartEnabled() {
@@ -895,6 +932,12 @@ function runSnapshot() {
 
 ipcMain.on('set-mode', (_event, nextMode, focus) => {
   setMode(nextMode, { focus: focus !== false });
+});
+
+// 渲染层每帧回报一次展开/收起进度，主进程据此改窗口尺寸
+ipcMain.on('anim-progress', (_event, payload) => {
+  if (!payload || typeof payload !== 'object') return;
+  applyBoundsProgress(payload.seq, payload.progress);
 });
 
 ipcMain.on('drag-start', () => startDrag());
