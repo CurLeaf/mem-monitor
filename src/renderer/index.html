@@ -91,6 +91,25 @@
           </div>
 
           <div class="section-head">
+            <h2 data-i18n="net.title">Network</h2>
+            <span class="muted" id="netIface">--</span>
+          </div>
+          <div class="net-card">
+            <div class="net-readings">
+              <div class="net-stat">
+                <span class="stat-label"><i class="net-dot down" aria-hidden="true"></i><span data-i18n="net.download">Download</span></span>
+                <strong class="net-value"><span id="netDown">--</span><em id="netDownUnit"></em></strong>
+              </div>
+              <div class="net-stat">
+                <span class="stat-label"><i class="net-dot up" aria-hidden="true"></i><span data-i18n="net.upload">Upload</span></span>
+                <strong class="net-value"><span id="netUp">--</span><em id="netUpUnit"></em></strong>
+              </div>
+            </div>
+            <canvas id="netChart" aria-hidden="true"></canvas>
+            <div class="net-foot" id="netFoot">--</div>
+          </div>
+
+          <div class="section-head">
             <h2 data-i18n="proc.heading">Top memory usage</h2>
             <div class="section-tools">
               <span id="procMeta" class="muted">--</span>
@@ -154,25 +173,6 @@
             </div>
             <canvas id="chart"></canvas>
             <div class="chart-foot" id="chartFoot">--</div>
-          </div>
-
-          <div class="section-head">
-            <h2 data-i18n="net.title">Network</h2>
-            <span class="muted" id="netIface">--</span>
-          </div>
-          <div class="net-card">
-            <div class="net-readings">
-              <div class="net-stat">
-                <span class="stat-label"><i class="net-dot down" aria-hidden="true"></i><span data-i18n="net.download">Download</span></span>
-                <strong class="net-value"><span id="netDown">--</span><em id="netDownUnit"></em></strong>
-              </div>
-              <div class="net-stat">
-                <span class="stat-label"><i class="net-dot up" aria-hidden="true"></i><span data-i18n="net.upload">Upload</span></span>
-                <strong class="net-value"><span id="netUp">--</span><em id="netUpUnit"></em></strong>
-              </div>
-            </div>
-            <canvas id="netChart" aria-hidden="true"></canvas>
-            <div class="net-foot" id="netFoot">--</div>
           </div>
 
           <div class="section-head">

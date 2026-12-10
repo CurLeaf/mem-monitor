@@ -1,7 +1,7 @@
 {
   "name": "mem-monitor",
   "productName": "Memory Monitor",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Always-on-top memory pressure monitor for Linux desktops: live usage, PSI pressure, top process ranking and automatic system-language support.",
   "main": "src/main.js",
   "author": "Huabin1010",

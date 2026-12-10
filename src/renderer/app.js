@@ -209,12 +209,8 @@ function setTab(name) {
     pane.classList.toggle('is-active', pane.id === `pane-${name}`);
   }
   syncTabInk();
-  if (name === 'system') {
-    requestAnimationFrame(() => {
-      drawChart(lastChartData);
-      drawNetChart(lastNetData);
-    });
-  }
+  if (name === 'system') requestAnimationFrame(() => drawChart(lastChartData));
+  if (name === 'clean') requestAnimationFrame(() => drawNetChart(lastNetData));
 }
 
 function syncTabInk() {

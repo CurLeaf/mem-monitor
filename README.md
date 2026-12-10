@@ -59,15 +59,15 @@ The widget stays above other windows and restores its position on the next launc
   Drag it anywhere; the position survives restarts.
 - **Detail panel**
   - `Reclaim` (default tab): cleanable memory (the sum of unlocked high-usage apps) and the
-    top 12 memory consumers, aggregated by application across child processes.
+    top 12 memory consumers, aggregated by application across child processes,
+    plus live download/upload speed with a 60-second throughput chart.
     Desktop icons are resolved from `.desktop` files; apps such as TypeScript
     and Docker use built-in brand icons. Lock apps to keep them during cleanup,
     or end one app with the ✕ button; both use an inline confirmation.
     One-click cleanup ends unlocked high-usage apps after an inline
     confirmation; the monitor itself and desktop system processes are never touched.
   - `System`: CPU temperature, used memory, usage, Linux PSI memory pressure,
-    a 60-second memory/cache chart, live download/upload speed with a 60-second
-    throughput chart, and available / swap / cache details.
+    a 60-second memory/cache chart, and available / swap / cache details.
 - **Interaction** — click the ball to expand; drag the ball or the panel header to
   move the window; click outside or press `Esc` to collapse; `Ctrl+Shift+M` toggles
   globally; the tray menu can also open / collapse the panel. The window stays on
@@ -102,8 +102,8 @@ Download `mem-monitor-<version>.tar.gz` from the
 [latest release](https://github.com/Huabin1010/mem-monitor/releases/latest), then:
 
 ```bash
-tar -xzf mem-monitor-2.1.0.tar.gz
-cd mem-monitor-2.1.0
+tar -xzf mem-monitor-2.1.1.tar.gz
+cd mem-monitor-2.1.1
 ./install.sh
 ```
 

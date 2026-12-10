@@ -541,6 +541,11 @@ body.mode-expanded .pill {
   margin-bottom: 2px;
 }
 
+/* 网速模块排在清理仪表之后；与下方进程列表保持 12px 的块间节奏 */
+#pane-clean > .net-card + .section-head {
+  margin-top: 12px;
+}
+
 .reclaim-ring-visual {
   position: relative;
   flex: none;
