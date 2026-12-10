@@ -66,7 +66,8 @@ The widget stays above other windows and restores its position on the next launc
     One-click cleanup ends unlocked high-usage apps after an inline
     confirmation; the monitor itself and desktop system processes are never touched.
   - `System`: CPU temperature, used memory, usage, Linux PSI memory pressure,
-    a 60-second memory/cache chart, and available / swap / cache details.
+    a 60-second memory/cache chart, live download/upload speed with a 60-second
+    throughput chart, and available / swap / cache details.
 - **Interaction** — click the ball to expand; drag the ball or the panel header to
   move the window; click outside or press `Esc` to collapse; `Ctrl+Shift+M` toggles
   globally; the tray menu can also open / collapse the panel. The window stays on
@@ -101,8 +102,8 @@ Download `mem-monitor-<version>.tar.gz` from the
 [latest release](https://github.com/Huabin1010/mem-monitor/releases/latest), then:
 
 ```bash
-tar -xzf mem-monitor-2.0.1.tar.gz
-cd mem-monitor-2.0.1
+tar -xzf mem-monitor-2.1.0.tar.gz
+cd mem-monitor-2.1.0
 ./install.sh
 ```
 
@@ -185,6 +186,7 @@ the locale code in `normalizeLocale()`.
 | Total / available / cache / swap | `/proc/meminfo` |
 | Memory pressure (PSI 10s / 60s) | `/proc/pressure/memory` |
 | CPU temperature | `/sys/class/hwmon/*/temp*_input`, falling back to `/sys/class/thermal/thermal_zone*/temp` |
+| Network speed | `/proc/net/dev` counters for the default-route interface (falling back to the busiest non-loopback interface), sampled on every refresh |
 | Per-app memory | `VmRSS` from `/proc/<pid>/status`, grouped by application identity: `.desktop` entries (Exec / StartupWMClass), GNOME app scopes, Docker containers, systemd units, or the project of an interpreter script |
 | App icons | `.desktop` files under `/usr/share/applications` (Icon / Exec / StartupWMClass), resolved against the current GTK icon theme; Docker and TypeScript use bundled brand icons |
 

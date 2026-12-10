@@ -21,6 +21,7 @@ const els = {
   reclaimUnit: $('reclaimUnit'),
   reclaimNote: $('reclaimNote'),
   reclaimRingArc: $('reclaimRingArc'),
+  reclaimRingLocked: $('reclaimRingLocked'),
   reclaimShare: $('reclaimShare'),
   procMeta: $('procMeta'),
   btnServices: $('btnServices'),
@@ -33,6 +34,13 @@ const els = {
   pressureDetail: $('pressureDetail'),
   chart: $('chart'),
   chartFoot: $('chartFoot'),
+  netIface: $('netIface'),
+  netDown: $('netDown'),
+  netDownUnit: $('netDownUnit'),
+  netUp: $('netUp'),
+  netUpUnit: $('netUpUnit'),
+  netFoot: $('netFoot'),
+  netChart: $('netChart'),
   detailAvail: $('detailAvail'),
   detailSwap: $('detailSwap'),
   detailCache: $('detailCache'),
@@ -58,6 +66,7 @@ let config = {
 let i18n = { locale: 'en-US', dict: {} };
 let activeTab = 'clean';
 let lastChartData = { usage: [], cache: [] };
+let lastNetData = { down: [], up: [] };
 const iconUrls = new Map();
 let pendingAction = null;
 let confirmTimer = 0;
@@ -131,6 +140,31 @@ function fmtDisk(bytes) {
   return `${Math.round(bytes / 1024 ** 2)} MB`;
 }
 
+function speedParts(bytesPerSecond) {
+  if (!Number.isFinite(bytesPerSecond) || bytesPerSecond < 0) return null;
+  if (bytesPerSecond >= 1024 ** 3) {
+    return { value: nf1.format(bytesPerSecond / 1024 ** 3), unit: 'GB/s' };
+  }
+  if (bytesPerSecond >= 1024 ** 2) {
+    return { value: nf1.format(bytesPerSecond / 1024 ** 2), unit: 'MB/s' };
+  }
+  if (bytesPerSecond >= 1024) {
+    return { value: String(Math.round(bytesPerSecond / 1024)), unit: 'KB/s' };
+  }
+  return { value: String(Math.round(bytesPerSecond)), unit: 'B/s' };
+}
+
+function fmtSpeed(bytesPerSecond) {
+  const parts = speedParts(bytesPerSecond);
+  return parts ? `${parts.value} ${parts.unit}` : '--';
+}
+
+function setSpeed(valueEl, unitEl, bytesPerSecond) {
+  const parts = speedParts(bytesPerSecond);
+  valueEl.textContent = parts ? parts.value : '--';
+  unitEl.textContent = parts ? parts.unit : '';
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -147,6 +181,7 @@ function applyMode(mode) {
     requestAnimationFrame(() => {
       syncTabInk();
       drawChart(lastChartData);
+      drawNetChart(lastNetData);
     });
   } else {
     closeConfirm(true);
@@ -174,7 +209,12 @@ function setTab(name) {
     pane.classList.toggle('is-active', pane.id === `pane-${name}`);
   }
   syncTabInk();
-  if (name === 'system') requestAnimationFrame(() => drawChart(lastChartData));
+  if (name === 'system') {
+    requestAnimationFrame(() => {
+      drawChart(lastChartData);
+      drawNetChart(lastNetData);
+    });
+  }
 }
 
 function syncTabInk() {
@@ -249,18 +289,37 @@ function syncCleanSummary() {
   const lockedKeys = protectedKeys();
   const isKillable = (proc) => proc.killable === undefined || proc.killable > 0;
   const unlocked = list.filter((proc) => !lockedKeys.has(proc.key) && isKillable(proc));
+  const locked = list.filter((proc) => lockedKeys.has(proc.key));
   const cleanable = unlocked.reduce((sum, proc) => sum + (proc.rss || 0), 0);
-  const lockedInList = list.filter((proc) => lockedKeys.has(proc.key)).length;
+  const lockedBytes = locked.reduce((sum, proc) => sum + (proc.rss || 0), 0);
   const totalMem = stats && stats.mem ? stats.mem.total : 0;
   const ratio = totalMem > 0 ? Math.min(1, cleanable / totalMem) : 0;
+  const lockedRatio = totalMem > 0 ? Math.min(1, lockedBytes / totalMem) : 0;
+  const circumference = 2 * Math.PI * 44;
+
   if (els.reclaimRingArc) {
-    const circumference = 2 * Math.PI * 44;
     els.reclaimRingArc.style.strokeDasharray = `${(circumference * ratio).toFixed(2)} ${circumference.toFixed(2)}`;
   }
+  if (els.reclaimRingLocked) {
+    // 锁定的应用同样计入环：薰衣草弧为可清理，后续中性弧为锁定保留。
+    const cleanLength = circumference * ratio;
+    const gap = lockedRatio > 0 && cleanLength > 0 ? 8 : 0;
+    // 共享页会让各应用 RSS 之和略大于物理内存，弧长按剩余空间截断，避免首尾重叠。
+    const lockedDrawRatio = Math.min(lockedRatio, Math.max(0, 1 - ratio));
+    const lockedLength = Math.max(0, circumference * lockedDrawRatio - gap);
+    els.reclaimRingLocked.style.strokeDasharray = `${lockedLength.toFixed(2)} ${circumference.toFixed(2)}`;
+    els.reclaimRingLocked.style.strokeDashoffset = `${-(cleanLength + gap).toFixed(2)}`;
+  }
   if (els.reclaimShare) {
-    els.reclaimShare.textContent = totalMem > 0 && list.length
-      ? t('reclaim.share', { percent: Math.round(ratio * 100) })
-      : '';
+    if (!(totalMem > 0 && list.length)) els.reclaimShare.textContent = '';
+    else if (lockedBytes > 0) {
+      els.reclaimShare.textContent = t('reclaim.shareSplit', {
+        clean: Math.round(ratio * 100),
+        locked: Math.round(lockedRatio * 100),
+      });
+    } else {
+      els.reclaimShare.textContent = t('reclaim.share', { percent: Math.round(ratio * 100) });
+    }
   }
   // 不再挂原生 title：系统提示框会盖住面板里的说明文字，动作说明由下方的 reclaimNote 承担
   els.btnClean.disabled = actionBusy || unlocked.length === 0;
@@ -271,8 +330,8 @@ function syncCleanSummary() {
     if (els.reclaimUnit) els.reclaimUnit.textContent = cut > 0 ? text.slice(cut + 1) : '';
   }
   if (els.reclaimNote) {
-    els.reclaimNote.textContent = lockedInList
-      ? t('reclaim.noteLocked', { count: lockedInList })
+    els.reclaimNote.textContent = locked.length
+      ? t('reclaim.noteLocked', { count: locked.length, size: fmtBytes(lockedBytes) })
       : t('reclaim.note');
   }
 }
@@ -516,6 +575,24 @@ function render(next) {
   });
   lastChartData = next.history || lastChartData;
   drawChart(lastChartData);
+
+  const net = next.net || {};
+  const netDownHistory = Array.isArray(next.history?.netDown) ? next.history.netDown : [];
+  const netUpHistory = Array.isArray(next.history?.netUp) ? next.history.netUp : [];
+  const netReady = Boolean(net.ready);
+  els.netIface.textContent = net.iface || t('net.noInterface');
+  els.netIface.title = net.iface || t('net.noInterface');
+  setSpeed(els.netDown, els.netDownUnit, netReady ? net.down : null);
+  setSpeed(els.netUp, els.netUpUnit, netReady ? net.up : null);
+  const peakDown = netDownHistory.reduce((peak, value) => Math.max(peak, value), 0);
+  const peakUp = netUpHistory.reduce((peak, value) => Math.max(peak, value), 0);
+  els.netFoot.textContent = !net.iface
+    ? ''
+    : netReady
+      ? t('net.peak', { down: fmtSpeed(peakDown), up: fmtSpeed(peakUp) })
+      : t('net.measuring');
+  lastNetData = { down: netDownHistory, up: netUpHistory };
+  drawNetChart(lastNetData);
 }
 
 function traceSmooth(ctx, points) {
@@ -635,6 +712,83 @@ function drawChart(data) {
     ctx.arc(lastCache.x, lastCache.y, 2.4, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(201, 203, 211, 0.7)';
     ctx.fill();
+  }
+}
+
+function drawNetChart(data) {
+  if (!els.body.classList.contains('mode-expanded')) return;
+  const canvas = els.netChart;
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 12) return;
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width;
+  const h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const padTop = 2;
+  const padBottom = 3;
+  const plotH = h - padTop - padBottom;
+  const points = 60;
+  const down = Array.isArray(data.down) ? data.down : [];
+  const up = Array.isArray(data.up) ? data.up : [];
+  // 空闲时用 100 KB/s 作为量程底，避免把背景噪声放大成满屏波形
+  const peak = Math.max(100 * 1024, ...down, ...up);
+  const scaleMax = peak * 1.08;
+  const yFor = (value) =>
+    padTop + plotH * (1 - Math.max(0, Math.min(scaleMax, value)) / scaleMax);
+  const xFor = (index) => (index / (points - 1)) * w;
+  const mapPoints = (values) => {
+    if (!values.length) return [];
+    const offset = Math.max(0, points - values.length);
+    return values.map((value, index) => ({ x: xFor(offset + index), y: yFor(value) }));
+  };
+
+  const downPoints = mapPoints(down);
+  const upPoints = mapPoints(up);
+
+  // 底部基准线
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h - 0.5);
+  ctx.lineTo(w, h - 0.5);
+  ctx.stroke();
+
+  if (downPoints.length > 1) {
+    ctx.beginPath();
+    traceSmooth(ctx, downPoints);
+    ctx.lineTo(downPoints[downPoints.length - 1].x, h);
+    ctx.lineTo(downPoints[0].x, h);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(134, 109, 238, 0.12)';
+    ctx.fill();
+
+    ctx.beginPath();
+    traceSmooth(ctx, downPoints);
+    ctx.strokeStyle = '#866dee';
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  if (upPoints.length > 1) {
+    ctx.beginPath();
+    traceSmooth(ctx, upPoints);
+    ctx.strokeStyle = 'rgba(201, 203, 211, 0.38)';
+    ctx.lineWidth = 1.3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 }
 
@@ -816,6 +970,7 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     syncTabInk();
     drawChart(lastChartData);
+    drawNetChart(lastNetData);
   });
 
   api.onStats((next) => render(next));

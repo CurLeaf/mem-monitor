@@ -99,7 +99,7 @@ let drag = null;
 let boundsAnim = null;
 let locale = 'en-US';
 
-const history = { usage: [], cache: [] };
+const history = { usage: [], cache: [], netDown: [], netUp: [] };
 const processIcons = new Map();
 
 const config = {
@@ -452,21 +452,31 @@ function tick() {
 
   const usageValue = Number(stats.mem.percent.toFixed(1));
   const cacheValue = Number(stats.mem.cachePercent.toFixed(1));
+  const netDownValue = stats.net && stats.net.ready ? Math.round(stats.net.down) : 0;
+  const netUpValue = stats.net && stats.net.ready ? Math.round(stats.net.up) : 0;
   if (history.usage.length === 0) {
     // 首次采样时铺满 60 个点，打开面板即可看到完整的趋势基线
     history.usage = Array(HISTORY_LEN).fill(usageValue);
     history.cache = Array(HISTORY_LEN).fill(cacheValue);
+    history.netDown = Array(HISTORY_LEN).fill(netDownValue);
+    history.netUp = Array(HISTORY_LEN).fill(netUpValue);
   } else {
     history.usage.push(usageValue);
     history.cache.push(cacheValue);
+    history.netDown.push(netDownValue);
+    history.netUp.push(netUpValue);
     while (history.usage.length > HISTORY_LEN) {
       history.usage.shift();
       history.cache.shift();
+      history.netDown.shift();
+      history.netUp.shift();
     }
   }
   stats.history = {
     usage: history.usage.slice(),
     cache: history.cache.slice(),
+    netDown: history.netDown.slice(),
+    netUp: history.netUp.slice(),
   };
 
   lastStats = stats;

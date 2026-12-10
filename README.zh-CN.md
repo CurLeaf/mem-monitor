@@ -52,7 +52,7 @@
 - **悬浮球**：常驻置顶，显示内存占用百分比与压力等级，颜色随压力变化（蓝 / 琥珀 / 红）；可拖动到任意位置并记住位置
 - **详情面板**
   - `清理释放`（默认页签）：可清理内存（未锁定高占用应用的合计）、内存占用 TOP 12。按应用聚合所有子进程 RSS，并显示应用真实图标；TypeScript、Docker 等没有桌面图标的进程使用内置品牌图标。点击行尾的锁图标可在「一键清理」时保留该应用；点击 ✕ 可结束单个应用，均带二次确认。清理不会结束自身进程和桌面系统进程
-  - `系统功能`：CPU 温度、已用内存、占用率、内存压力（PSI）、60 秒内存 / 缓存曲线、可用内存 / Swap / 缓存明细
+  - `系统功能`：CPU 温度、已用内存、占用率、内存压力（PSI）、60 秒内存 / 缓存曲线、实时上下行网速与 60 秒网速曲线、可用内存 / Swap / 缓存明细
 - **交互**：点击悬浮球展开；拖动悬浮球或面板标题栏移动窗口；点击外部或按 `Esc` 收起；`Ctrl+Shift+M` 全局切换；托盘菜单也能打开 / 收起面板；在所有虚拟桌面 / 工作区保持可见；仅作为托盘常驻应用，不占用左侧 Dock / 任务栏
 - **多语言**：自动跟随系统语言，内置简体中文、繁體中文与 English，不支持的语言回退英文
 - **过渡动画**：展开 / 收起时窗口平滑缩放，面板内容淡入淡出，悬浮球收起后轻微弹入
@@ -76,8 +76,8 @@
 从 [最新 Release](https://github.com/Huabin1010/mem-monitor/releases/latest) 下载 `mem-monitor-<version>.tar.gz`，然后：
 
 ```bash
-tar -xzf mem-monitor-2.0.1.tar.gz
-cd mem-monitor-2.0.1
+tar -xzf mem-monitor-2.1.0.tar.gz
+cd mem-monitor-2.1.0
 ./install.sh
 ```
 
@@ -147,6 +147,7 @@ ${XDG_CONFIG_HOME:-~/.config}/Memory Monitor/config.json
 | 内存总量 / 可用 / 缓存 / Swap | `/proc/meminfo` |
 | 内存压力（PSI 10s / 60s） | `/proc/pressure/memory` |
 | CPU 温度 | `/sys/class/hwmon/*/temp*_input`，回退 `/sys/class/thermal/thermal_zone*/temp` |
+| 网速 | 默认路由所在网卡的 `/proc/net/dev` 计数器（无默认路由时取流量最大的非 lo 网卡），每次刷新计算一次速率 |
 | 应用内存占用 | 遍历 `/proc/<pid>/status` 的 `VmRSS`，按应用身份聚合：`.desktop`（Exec / StartupWMClass）、GNOME 应用 scope、Docker 容器、systemd 服务、解释器脚本所在项目 |
 | 应用图标 | 解析 `/usr/share/applications` 等目录下的 `.desktop`（Icon / Exec / StartupWMClass），再按当前 GTK 图标主题查找 PNG / SVG；Docker、TypeScript 使用内置品牌图标 |
 

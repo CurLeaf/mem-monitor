@@ -115,6 +115,101 @@ function readCpuTemp() {
   return Math.round(celsius);
 }
 
+// ---- 网络吞吐 ----
+// 只统计默认路由所在网卡：docker0 / veth / 网桥上的流量是同一份数据的副本，
+// 全部相加会让网速虚高数倍。没有默认路由时才退回“流量最大的非 lo 网卡”。
+let netIfaceCache = null;
+let netPrev = null;
+let netRate = { down: 0, up: 0, ready: false };
+
+function readNetDev() {
+  const devices = new Map();
+  const text = readText(path.join(PROC, 'net', 'dev'));
+  for (const line of text.split('\n')) {
+    const idx = line.indexOf(':');
+    if (idx < 0) continue;
+    const name = line.slice(0, idx).trim();
+    const fields = line
+      .slice(idx + 1)
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    if (!name || fields.length < 9 || fields.some(Number.isNaN)) continue;
+    devices.set(name, { rx: fields[0], tx: fields[8] });
+  }
+  return devices;
+}
+
+function readDefaultRouteIface() {
+  const text = readText(path.join(PROC, 'net', 'route'));
+  let best = null;
+  for (const line of text.split('\n').slice(1)) {
+    const cols = line.trim().split(/\s+/);
+    if (cols.length < 8) continue;
+    const [iface, destination, , flags, , , metric, mask] = cols;
+    // 默认路由：目的地址与掩码都是 0，且置了 RTF_GATEWAY 位
+    if (destination !== '00000000' || mask !== '00000000') continue;
+    if (!(parseInt(flags, 16) & 0x2)) continue;
+    const value = parseInt(metric, 10);
+    const weight = Number.isNaN(value) ? 0 : value;
+    if (!best || weight < best.weight) best = { iface, weight };
+  }
+  return best ? best.iface : null;
+}
+
+function pickNetIface(devices) {
+  const route = readDefaultRouteIface();
+  if (route && devices.has(route)) {
+    netIfaceCache = route;
+    return route;
+  }
+  if (netIfaceCache && devices.has(netIfaceCache)) return netIfaceCache;
+
+  let busiest = null;
+  for (const [name, counters] of devices) {
+    if (name === 'lo') continue;
+    const total = counters.rx + counters.tx;
+    if (!busiest || total > busiest.total) busiest = { name, total };
+  }
+  netIfaceCache = busiest ? busiest.name : null;
+  return netIfaceCache;
+}
+
+function sampleNetwork(now) {
+  const devices = readNetDev();
+  const iface = pickNetIface(devices);
+  if (!iface) {
+    netPrev = null;
+    netRate = { down: 0, up: 0, ready: false };
+    return { iface: null, down: 0, up: 0, ready: false, rxTotal: 0, txTotal: 0 };
+  }
+
+  const current = devices.get(iface);
+  if (!netPrev || netPrev.iface !== iface) {
+    // 首次采样或刚切换网卡：没有基线，先记下计数器，下一次才有速率
+    netPrev = { iface, rx: current.rx, tx: current.tx, at: now };
+    netRate = { down: 0, up: 0, ready: false };
+  } else {
+    const seconds = (now - netPrev.at) / 1000;
+    const deltaRx = current.rx - netPrev.rx;
+    const deltaTx = current.tx - netPrev.tx;
+    // 两次采样间隔过短（展开面板会立即补一帧）时沿用上一次速率，避免图表掉到 0
+    if (seconds > 0.05 && deltaRx >= 0 && deltaTx >= 0) {
+      netRate = { down: deltaRx / seconds, up: deltaTx / seconds, ready: true };
+    }
+    netPrev = { iface, rx: current.rx, tx: current.tx, at: now };
+  }
+
+  return {
+    iface,
+    down: netRate.down,
+    up: netRate.up,
+    ready: netRate.ready,
+    rxTotal: current.rx,
+    txTotal: current.tx,
+  };
+}
+
 function parseCmdline(pid) {
   const raw = readText(path.join(PROC, pid, 'cmdline'));
   if (!raw) return [];
@@ -239,15 +334,17 @@ function sampleMeminfo() {
 }
 
 function sample({ withProcesses = false, locale = DEFAULT_LOCALE } = {}) {
+  const at = Date.now();
   const mem = sampleMeminfo();
   const psi = readPsi();
   const pressure = pickPressure(mem.percent, psi);
   const result = {
-    at: Date.now(),
+    at,
     mem,
     psi,
     pressure,
     tempC: readCpuTemp(),
+    net: sampleNetwork(at),
     processes: [],
     processTotal: 0,
     processCount: 0,
