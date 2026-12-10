@@ -9,7 +9,13 @@ while [[ -L "$SOURCE" ]]; do
   [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
 done
 ROOT="$(cd -P "$(dirname "$SOURCE")/.." && pwd)"
-ELECTRON="$ROOT/node_modules/.bin/electron"
+
+# Prefer the real binary so the launcher works without Node.js on PATH, which
+# is the case for desktop entries and login autostart started by the session.
+ELECTRON="$ROOT/node_modules/electron/dist/electron"
+if [[ ! -x "$ELECTRON" ]]; then
+  ELECTRON="$ROOT/node_modules/.bin/electron"
+fi
 
 if [[ ! -x "$ELECTRON" ]]; then
   echo 'Electron is not installed. Run npm install in the project directory first.' >&2

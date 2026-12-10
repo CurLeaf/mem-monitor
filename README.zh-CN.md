@@ -76,8 +76,8 @@
 从 [最新 Release](https://github.com/Huabin1010/mem-monitor/releases/latest) 下载 `mem-monitor-<version>.tar.gz`，然后：
 
 ```bash
-tar -xzf mem-monitor-2.0.0.tar.gz
-cd mem-monitor-2.0.0
+tar -xzf mem-monitor-2.0.1.tar.gz
+cd mem-monitor-2.0.1
 ./install.sh
 ```
 
